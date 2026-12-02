@@ -5,28 +5,36 @@ import com.example.zonajuegos.data.entity.Partida
 import com.example.zonajuegos.data.entity.Videojuego
 import com.example.zonajuegos.data.local.VideojuegoDao
 import com.example.zonajuegos.data.local.VideojuegoDatabase
+import com.google.firebase.auth.FirebaseAuth
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.withContext
 
 /**
- * Repositorio encargada de gestionar los datos locales de la biblioteca personal de videojuegos y sus partidas.
+ * Repositorio encargado de gestionar los datos locales de la biblioteca personal de videojuegos y sus partidas.
  *
  * Utiliza [Dispatchers.IO] para asegurar que todas las operaciones de acceso a base de datos
  * se ejecuten fuera del hilo principal de la interfaz de usuario.
+ * Aisla los datos según el UID de la cuenta de Firebase Auth activa.
  *
  * @property dao Instancia del Data Access Object [VideojuegoDao].
  */
 class BibliotecaRepository(private val dao: VideojuegoDao) {
 
     /**
-     * Devuelve un flujo reactivo [Flow] con la lista actualizada de juegos de la biblioteca.
+     * Obtiene el UID del usuario autenticado actualmente en Firebase Auth.
      */
-    fun observarJuegos(): Flow<List<Videojuego>> = dao.obtenerTodos()
+    private val currentUserId: String
+        get() = FirebaseAuth.getInstance().currentUser?.uid ?: ""
 
-    /** Inserta un nuevo videojuego en la biblioteca personal. */
+    /**
+     * Devuelve un flujo reactivo [Flow] con la lista actualizada de juegos de la biblioteca del usuario actual.
+     */
+    fun observarJuegos(): Flow<List<Videojuego>> = dao.obtenerTodos(currentUserId)
+
+    /** Inserta un nuevo videojuego en la biblioteca personal asociado a la cuenta actual. */
     suspend fun insertar(juego: Videojuego) = withContext(Dispatchers.IO) {
-        dao.insertar(juego)
+        dao.insertar(juego.copy(userId = currentUserId))
     }
 
     /** Recupera un videojuego por su identificador primario. */
@@ -44,9 +52,9 @@ class BibliotecaRepository(private val dao: VideojuegoDao) {
         dao.guardarTrailer(id, url)
     }
 
-    /** Obtiene todas las partidas que tienen registradas coordenadas de ubicación. */
+    /** Obtiene todas las partidas del usuario actual que tienen registradas coordenadas de ubicación. */
     suspend fun partidasConUbicacion(): List<Partida> = withContext(Dispatchers.IO) {
-        dao.obtenerPartidasConUbicacion()
+        dao.obtenerPartidasConUbicacion(currentUserId)
     }
 
     /**
@@ -72,4 +80,3 @@ object BibliotecaDependencies {
         VideojuegoDatabase.getDatabase(context).videojuegoDao()
     )
 }
-

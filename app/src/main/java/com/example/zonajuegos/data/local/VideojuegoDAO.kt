@@ -66,10 +66,10 @@ interface VideojuegoDao {
     suspend fun eliminar(videojuego: Videojuego)
 
     /**
-     * Emite en tiempo real la lista completa de videojuegos de la biblioteca ordenados por fecha de creación descendente.
+     * Emite en tiempo real la lista completa de videojuegos de la biblioteca del usuario ordenados por fecha de creación descendente.
      */
-    @Query("SELECT * FROM videojuegos ORDER BY creadoEn DESC, id DESC")
-    fun obtenerTodos(): Flow<List<Videojuego>>
+    @Query("SELECT * FROM videojuegos WHERE userId = :userId ORDER BY creadoEn DESC, id DESC")
+    fun obtenerTodos(userId: String): Flow<List<Videojuego>>
 
     /**
      * Busca un videojuego de la biblioteca por su ID primario.
@@ -100,10 +100,10 @@ interface VideojuegoDao {
     // =========================================================================
 
     /**
-     * Obtiene el listado de partidas guardadas que cuentan con coordenadas de ubicación registradas.
+     * Obtiene el listado de partidas guardadas del usuario que cuentan con coordenadas de ubicación registradas.
      */
-    @Query("SELECT * FROM partidas WHERE latitud IS NOT NULL AND longitud IS NOT NULL")
-    suspend fun obtenerPartidasConUbicacion(): List<Partida>
+    @Query("SELECT partidas.* FROM partidas INNER JOIN videojuegos ON partidas.videojuegoId = videojuegos.id WHERE videojuegos.userId = :userId AND partidas.latitud IS NOT NULL AND partidas.longitud IS NOT NULL")
+    suspend fun obtenerPartidasConUbicacion(userId: String): List<Partida>
 
     /**
      * Inserta un nuevo registro de sesión de juego en la tabla de partidas.

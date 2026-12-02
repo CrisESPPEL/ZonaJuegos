@@ -19,7 +19,7 @@ import com.example.zonajuegos.data.entity.Videojuego
  */
 @Database(
     entities = [Videojuego::class, Partida::class, JuegoCatalogo::class],
-    version = 5,
+    version = 6,
     exportSchema = false
 )
 abstract class VideojuegoDatabase : RoomDatabase() {
@@ -112,6 +112,15 @@ abstract class VideojuegoDatabase : RoomDatabase() {
         }
 
         /**
+         * Migración Versión 5 a 6: Añade la columna `userId` para aislar las bibliotecas personales por cuenta de usuario.
+         */
+        private val MIGRATION_5_6 = object : Migration(5, 6) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE videojuegos ADD COLUMN userId TEXT NOT NULL DEFAULT ''")
+            }
+        }
+
+        /**
          * Retorna la instancia activa Singleton de la base de datos de la aplicación.
          *
          * @param context Contexto de la aplicación para construir la base de datos en almacenamiento interno.
@@ -123,10 +132,9 @@ abstract class VideojuegoDatabase : RoomDatabase() {
                 VideojuegoDatabase::class.java,
                 "zonajuegos_database"
             )
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
                 .build()
                 .also { INSTANCE = it }
         }
     }
 }
-

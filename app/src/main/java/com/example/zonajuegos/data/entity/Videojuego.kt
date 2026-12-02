@@ -59,6 +59,11 @@ data class Videojuego(
     val vecesJugado: Int = 0,
 
     val latitud: Double? = null,
-    val longitud: Double? = null
+    val longitud: Double? = null,
+
+    /** Identificador de usuario de Firebase Auth para aislar las bibliotecas por cuenta. */
+    @ColumnInfo(defaultValue = "")
+    val userId: String = ""
 )
+
 
