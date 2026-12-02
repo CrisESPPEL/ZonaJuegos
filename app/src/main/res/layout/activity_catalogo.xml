@@ -1,45 +1,65 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Explora FreeToGame; el contenido visible procede de Room y se refresca por Internet. -->
+<!-- Pantalla del Catálogo Online Free-To-Play con modo offline respaldado por Room -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#F4F5FA"
+    android:background="#12151E"
     android:orientation="vertical"
     android:padding="16dp">
 
+    <!-- Botón de navegación de regreso -->
     <Button
         android:id="@+id/btnVolverCatalogo"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="‹ Inicio" />
+        android:background="@drawable/boton_acerca_de"
+        android:text="‹ Inicio"
+        android:textColor="#F3F4F6" />
 
+    <!-- Encabezado principal del catálogo -->
     <TextView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:layout_marginBottom="12dp"
+        android:layout_marginTop="10dp"
         android:text="Catálogo free-to-play"
-        android:textColor="#20233A"
-        android:textSize="25sp"
+        android:textColor="#F3F4F6"
+        android:textSize="26sp"
         android:textStyle="bold" />
 
+    <!-- Filtros de plataforma y categoría para consulta remota -->
     <Spinner
         android:id="@+id/spPlataformaCatalogo"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content" />
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="8dp"
+        android:background="@drawable/fondo_tarjeta"
+        android:padding="10dp" />
 
     <EditText
         android:id="@+id/etCategoriaCatalogo"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:layout_marginBottom="10dp"
+        android:background="@drawable/fondo_tarjeta"
         android:hint="Filtrar género, por ejemplo shooter"
         android:inputType="textCapWords"
-        android:maxLines="1" />
+        android:maxLines="1"
+        android:padding="12dp"
+        android:textColor="#F3F4F6"
+        android:textColorHint="#64748B" />
 
     <Button
         android:id="@+id/btnBuscarCatalogo"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="Buscar / actualizar catálogo" />
+        android:background="@drawable/boton_aniadir"
+        android:padding="10dp"
+        android:text="Buscar / actualizar catálogo"
+        android:textColor="#FFFFFF"
+        android:textStyle="bold" />
 
+    <!-- Indicador de carga asíncrona de red -->
     <ProgressBar
         android:id="@+id/pbCatalogo"
         style="?android:attr/progressBarStyleHorizontal"
@@ -48,14 +68,16 @@
         android:indeterminate="true"
         android:visibility="gone" />
 
+    <!-- Estado y contador de elementos guardados/cargados -->
     <TextView
         android:id="@+id/tvEstadoCatalogo"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:paddingVertical="8dp"
         android:text="Conectando con FreeToGame…"
-        android:textColor="#62677C" />
+        android:textColor="#06B6D4" />
 
+    <!-- Listado de resultados del catálogo -->
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/rvCatalogo"
         android:layout_width="match_parent"

@@ -1,9 +1,5 @@
 package com.example.zonajuegos.ui
 
-import com.example.zonajuegos.R
-import com.example.zonajuegos.data.entity.Videojuego
-import com.example.zonajuegos.data.repository.BibliotecaDependencies
-import com.example.zonajuegos.util.ImageLoader
 import android.Manifest
 import android.content.pm.PackageManager
 import android.location.Location
@@ -19,15 +15,24 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
-import kotlin.random.Random
-import kotlinx.coroutines.launch
+import com.example.zonajuegos.R
+import com.example.zonajuegos.data.entity.Videojuego
+import com.example.zonajuegos.data.repository.BibliotecaDependencies
+import com.example.zonajuegos.util.ImageLoader
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.coroutines.resume
+import kotlin.random.Random
 
-/** Recomendación local que usa partidas registradas y, si faltan, una elección aleatoria. */
+/**
+ * Pantalla que genera una recomendación de juego basada en la proximidad geográfica de partidas anteriores.
+ *
+ * Utiliza el sensor o proveedor de ubicación del dispositivo para calcular distancias según la fórmula de Haversine.
+ */
 class RecomendacionActivity : AppCompatActivity() {
+
     private lateinit var bibliotecaViewModel: BibliotecaViewModel
     private lateinit var botonBuscar: Button
     private lateinit var imagen: ImageView
@@ -35,24 +40,53 @@ class RecomendacionActivity : AppCompatActivity() {
     private lateinit var motivo: TextView
     private lateinit var ubicacionTexto: TextView
 
-    /** La pregunta de permiso solo se lanza después de pulsar el botón de recomendación. */
+    /** RegisterForActivityResult para la solicitud del permiso de ubicación. */
     private val permisoUbicacion = registerForActivityResult(ActivityResultContracts.RequestPermission()) { concedido ->
         buscarRecomendacion(usandoUbicacion = concedido)
+    }
+
+    companion object {
+        /** Radio de búsqueda predeterminado en metros (5 km). */
+        private const val RADIO_ZONA_METROS = 5_000f
+
+        /** Umbral de validez de ubicación reciente en caché (2 minutos). */
+        private const val UBICACION_RECIENTE_MS = 2 * 60 * 1000L
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_recomendacion)
+
+        initViewModel()
+        initViews()
+        setupListeners()
+    }
+
+    /**
+     * Inicializa el [BibliotecaViewModel].
+     */
+    private fun initViewModel() {
         bibliotecaViewModel = ViewModelProvider(
             this,
             BibliotecaViewModel.Factory(BibliotecaDependencies.repository(applicationContext))
         )[BibliotecaViewModel::class.java]
+    }
+
+    /**
+     * Enlaza los elementos gráficos.
+     */
+    private fun initViews() {
         botonBuscar = findViewById(R.id.btnBuscarJuegoZona)
         imagen = findViewById(R.id.ivRecomendacion)
         titulo = findViewById(R.id.tvJuegoRecomendado)
         motivo = findViewById(R.id.tvMotivoRecomendacion)
         ubicacionTexto = findViewById(R.id.tvUbicacionRecomendacion)
+    }
 
+    /**
+     * Configura los eventos de clic.
+     */
+    private fun setupListeners() {
         findViewById<Button>(R.id.btnVolverRecomendacion).setOnClickListener { finish() }
         botonBuscar.setOnClickListener {
             val permisoConcedido = ContextCompat.checkSelfPermission(
@@ -65,8 +99,8 @@ class RecomendacionActivity : AppCompatActivity() {
     }
 
     /**
-     * Elige el juego más jugado dentro de cinco kilómetros si hay datos; de lo
-     * contrario selecciona uno al azar y explica por qué no se pudo usar la zona.
+     * Algoritmo principal de selección: calcula el juego con mayor número de partidas dentro del radio de 5km,
+     * o selecciona un juego aleatorio si faltan datos o ubicación.
      */
     private fun buscarRecomendacion(usandoUbicacion: Boolean) {
         botonBuscar.isEnabled = false
@@ -80,11 +114,11 @@ class RecomendacionActivity : AppCompatActivity() {
                     return@launch
                 }
 
-                // Primero intenta una ubicación reciente; si no existe, pide una nueva al proveedor del dispositivo.
                 val ubicacionActual = if (usandoUbicacion) obtenerUbicacionActual() else null
                 ubicacionTexto.text = ubicacionActual?.let {
                     "Ubicación aproximada: ${"%.3f".format(it.latitude)}, ${"%.3f".format(it.longitude)}"
                 } ?: "Ubicación no disponible; se recomendará un juego al azar."
+
                 val partidas = bibliotecaViewModel.partidasConUbicacion()
                 val partidasPorJuegoCerca = if (ubicacionActual != null) {
                     partidas.filter { partida ->
@@ -101,7 +135,6 @@ class RecomendacionActivity : AppCompatActivity() {
                     emptyMap()
                 }
 
-                // Sin ubicación o sin sesiones cercanas, siempre recomendamos un juego de la biblioteca.
                 val masJugadoEnZona = partidasPorJuegoCerca.maxByOrNull { it.value }
                 val recomendado = masJugadoEnZona?.key?.let { id -> juegos.firstOrNull { it.id == id } }
                     ?: juegos[Random.nextInt(juegos.size)]
@@ -117,7 +150,6 @@ class RecomendacionActivity : AppCompatActivity() {
 
                 mostrarPortada(recomendado)
             } catch (_: Exception) {
-                // Aunque falle la lectura local, la pantalla recupera el botón para volver a intentarlo.
                 titulo.text = "No se pudo consultar la colección"
                 motivo.text = "Vuelve a intentarlo. Si no hay ubicación o registros, se elegirá un juego al azar."
                 imagen.visibility = View.GONE
@@ -127,7 +159,9 @@ class RecomendacionActivity : AppCompatActivity() {
         }
     }
 
-    /** Muestra la carátula local o la portada descargada del catálogo online. */
+    /**
+     * Muestra la portada o la oculta si no está disponible.
+     */
     private fun mostrarPortada(juego: Videojuego) {
         val portada = juego.imagenUri ?: juego.imagenUrl
         if (portada.isNullOrBlank()) {
@@ -138,8 +172,10 @@ class RecomendacionActivity : AppCompatActivity() {
         }
     }
 
-    /** Usa una posición reciente o solicita una sola actualización; nunca inicia seguimiento continuo. */
-    @Suppress("MissingPermission") // Solo se llama tras conceder ACCESS_COARSE_LOCATION.
+    /**
+     * Obtiene la posición actual de forma asíncrona mediante suspendCancellableCoroutine.
+     */
+    @Suppress("MissingPermission")
     private suspend fun obtenerUbicacionActual(): Location? {
         return try {
             val manager = getSystemService(LOCATION_SERVICE) as LocationManager
@@ -152,7 +188,6 @@ class RecomendacionActivity : AppCompatActivity() {
             val proveedor = listOf(LocationManager.NETWORK_PROVIDER, LocationManager.GPS_PROVIDER)
                 .firstOrNull { manager.isProviderEnabled(it) } ?: return null
 
-            // En emulador, primero envía una ubicación desde Extended Controls o con `adb emu geo fix`.
             withTimeoutOrNull(15_000L) {
                 suspendCancellableCoroutine { continuacion ->
                     val listener = android.location.LocationListener { ubicacion ->
@@ -167,16 +202,12 @@ class RecomendacionActivity : AppCompatActivity() {
         }
     }
 
-    /** Distancia entre dos coordenadas geográficas con la fórmula de Haversine. */
+    /**
+     * Calcula la distancia métrica entre dos puntos geográficos.
+     */
     private fun distanciaEnMetros(lat1: Double, lon1: Double, lat2: Double, lon2: Double): Float {
         val desde = Location("juego").apply { latitude = lat1; longitude = lon1 }
         return desde.distanceTo(Location("actual").apply { latitude = lat2; longitude = lon2 })
     }
-
-    companion object {
-        /** Radio de búsqueda de registros de juego alrededor de la ubicación aproximada. */
-        private const val RADIO_ZONA_METROS = 5_000f
-        /** Prefiere una ubicación de sistema reciente; de lo contrario se pide un único dato nuevo. */
-        private const val UBICACION_RECIENTE_MS = 2 * 60 * 1000L
-    }
 }
+

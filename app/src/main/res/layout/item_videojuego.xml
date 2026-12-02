@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Tarjeta compartida: portada real cuando existe y símbolo del género como reserva. -->
+<!-- Tarjeta de videojuego estilo Playnite: portada, metadatos, badge de estado coloreado e indicador de logros -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/contenedorTarjeta"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginBottom="10dp"
+    android:layout_marginBottom="12dp"
     android:background="@drawable/fondo_tarjeta"
     android:clickable="true"
     android:focusable="true"
@@ -13,11 +13,11 @@
     android:orientation="horizontal"
     android:padding="12dp">
 
-    <!-- Se superponen imagen y símbolo para no ocupar espacio extra en la lista. -->
+    <!-- Marco de portada con contenedor oscuro si no hay miniatura disponible -->
     <FrameLayout
         android:layout_width="76dp"
         android:layout_height="104dp"
-        android:layout_marginEnd="12dp">
+        android:layout_marginEnd="14dp">
         <ImageView
             android:id="@+id/ivPortadaItem"
             android:layout_width="match_parent"
@@ -28,40 +28,66 @@
             android:id="@+id/tvGeneroIcono"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:background="#EEEAFE"
+            android:background="#1A1D28"
             android:gravity="center"
             android:text="🎮"
             android:textSize="30sp" />
     </FrameLayout>
 
-    <!-- Nombre, clasificación y datos de juego se mantienen legibles en pantallas estrechas. -->
+    <!-- Información detallada del juego con tipografía de alto contraste y badges -->
     <LinearLayout
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_weight="1"
         android:orientation="vertical">
-        <TextView
-            android:id="@+id/tvTituloItem"
+
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Título del videojuego"
-            android:textColor="#252841"
-            android:textSize="17sp"
-            android:textStyle="bold" />
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/tvTituloItem"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="Título del videojuego"
+                android:textColor="#F3F4F6"
+                android:textSize="17sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvBadgeEstado"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:background="@drawable/boton_acerca_de"
+                android:paddingHorizontal="8dp"
+                android:paddingVertical="3dp"
+                android:text="Jugando"
+                android:textColor="#10B981"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
         <TextView
             android:id="@+id/tvDescripcionItem"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
             android:text="Género · Plataforma"
-            android:textColor="#5E6378"
+            android:textColor="#A78BFA"
             android:textSize="14sp" />
+
         <TextView
             android:id="@+id/tvMetaItem"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="5dp"
-            android:textColor="#73788D"
+            android:layout_marginTop="6dp"
+            android:textColor="#94A3B8"
             android:textSize="12sp" />
     </LinearLayout>
 </LinearLayout>
+
+

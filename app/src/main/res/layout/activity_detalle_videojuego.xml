@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Ficha completa abierta desde la pantalla independiente de colección. -->
+<!-- Pantalla de Detalle de Videojuego: diseño oscuro Playnite con metadatos y estado -->
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#F4F5FA"
+    android:background="#12151E"
     android:fillViewport="true">
 
     <LinearLayout
@@ -13,14 +13,16 @@
         android:orientation="vertical"
         android:padding="22dp">
 
+        <!-- Portada ampliada del juego con esquinas redondeadas -->
         <ImageView
             android:id="@+id/ivPortada"
             android:layout_width="190dp"
             android:layout_height="260dp"
-            android:background="#E8E9F0"
+            android:background="#232836"
             android:contentDescription="Portada del juego"
             android:scaleType="centerCrop" />
 
+        <!-- Título principal de la ficha -->
         <TextView
             android:id="@+id/tvDetalleTitulo"
             android:layout_width="match_parent"
@@ -29,76 +31,93 @@
             android:layout_marginTop="18dp"
             android:gravity="center"
             android:text="Título"
-            android:textColor="#20233A"
-            android:textSize="25sp"
+            android:textColor="#F3F4F6"
+            android:textSize="26sp"
             android:textStyle="bold" />
 
-        <!-- Cada campo opcional se rellena desde Room y queda oculto si está vacío. -->
+        <!-- Metadatos de la ficha cargados desde Room -->
         <TextView
             android:id="@+id/tvDetalleGenero"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:padding="5dp"
+            android:padding="6dp"
             android:text="Género"
-            android:textSize="17sp" />
+            android:textColor="#A78BFA"
+            android:textSize="16sp" />
         <TextView
             android:id="@+id/tvDetallePlataforma"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:padding="5dp"
+            android:padding="6dp"
             android:text="Plataforma"
-            android:textSize="17sp" />
+            android:textColor="#06B6D4"
+            android:textSize="16sp" />
         <TextView
             android:id="@+id/tvDetalleTiempo"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:padding="5dp"
+            android:padding="6dp"
             android:text="Tiempo para completar"
-            android:textSize="17sp" />
+            android:textColor="#94A3B8"
+            android:textSize="15sp" />
         <TextView
             android:id="@+id/tvDetalleLogros"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:padding="5dp"
+            android:padding="6dp"
             android:text="Logros"
-            android:textSize="17sp" />
+            android:textColor="#94A3B8"
+            android:textSize="15sp" />
         <TextView
             android:id="@+id/tvDetallePartidas"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:padding="5dp"
+            android:padding="6dp"
             android:text="Partidas registradas"
-            android:textSize="17sp" />
+            android:textColor="#94A3B8"
+            android:textSize="15sp" />
 
-        <!-- El estado de progreso se puede cambiar en cualquier momento desde este desplegable. -->
+        <!-- Desplegable interactivo para cambiar el estado del videojuego -->
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="14dp"
+            android:layout_marginTop="16dp"
             android:labelFor="@id/spEstadoJuego"
             android:paddingStart="5dp"
             android:text="Estado del juego"
-            android:textColor="#20233A"
-            android:textSize="17sp"
+            android:textColor="#F3F4F6"
+            android:textSize="16sp"
             android:textStyle="bold" />
 
         <Spinner
             android:id="@+id/spEstadoJuego"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:contentDescription="Cambiar estado del juego" />
+            android:layout_marginTop="6dp"
+            android:background="@drawable/fondo_tarjeta"
+            android:contentDescription="Cambiar estado del juego"
+            android:padding="10dp" />
 
-        <!-- El tráiler abre un reproductor externo, sin incrustar contenido remoto. -->
+        <!-- Botón para ver ficha/tráiler online -->
         <Button
             android:id="@+id/btnVerTrailer"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="14dp"
-            android:text="Ver ficha online" />
+            android:layout_marginTop="16dp"
+            android:background="@drawable/boton_aniadir"
+            android:text="Ver ficha online"
+            android:textColor="#FFFFFF"
+            android:textStyle="bold" />
+
+        <!-- Botón de retorno -->
         <Button
             android:id="@+id/btnVolverDetalle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Volver a la colección" />
+            android:layout_marginTop="8dp"
+            android:background="@drawable/boton_acerca_de"
+            android:text="Volver a la colección"
+            android:textColor="#F3F4F6" />
     </LinearLayout>
 </ScrollView>
+

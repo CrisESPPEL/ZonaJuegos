@@ -16,10 +16,6 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.ZonaJuegos">
-        <activity
-            android:name=".ui.AcercaDeActivity"
-            android:exported="false" />
-
         <!-- Pantalla de biblioteca separada del formulario de alta. -->
         <activity android:name=".ui.ColeccionActivity" android:exported="false" />
         <activity android:name=".ui.CatalogoActivity" android:exported="false" />
@@ -41,6 +37,18 @@
             </intent-filter>
 
         </activity>
+        <activity
+            android:name=".ui.LoginActivity"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <activity
+            android:name=".ui.RegistroActivity"
+            android:exported="false" />
 
         <!-- Comparte con la cámara una ruta privada donde guardar la foto tomada. -->
         <provider

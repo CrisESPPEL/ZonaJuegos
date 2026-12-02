@@ -5,22 +5,35 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.example.zonajuegos.data.entity.JuegoCatalogo
 import com.example.zonajuegos.data.repository.CatalogoRepository
-import java.util.Locale
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.util.Locale
 
-/** Estados que la pantalla del catálogo puede presentar al usuario. */
+/**
+ * Encapsula el estado de la interfaz de usuario para el listado del catálogo de juegos.
+ *
+ * @property juegos Lista de juegos filtrados a mostrar.
+ * @property cargando Indica si hay una operación asíncrona de carga en curso.
+ * @property error Mensaje descriptivo de error en caso de fallo.
+ */
 data class CatalogoUiState(
     val juegos: List<JuegoCatalogo> = emptyList(),
     val cargando: Boolean = false,
     val error: String? = null
 )
 
-/** Estado de detalle de un juego, separado del estado del listado. */
+/**
+ * Encapsula el estado de la interfaz de usuario para el detalle de un juego del catálogo.
+ *
+ * @property juego Instancia del juego consultado.
+ * @property cargando Estado de carga del detalle.
+ * @property error Mensaje de error si la consulta falla.
+ * @property anadido Flag que indica si el juego fue añadido exitosamente a la biblioteca personal.
+ */
 data class DetalleCatalogoUiState(
     val juego: JuegoCatalogo? = null,
     val cargando: Boolean = false,
@@ -29,23 +42,23 @@ data class DetalleCatalogoUiState(
 )
 
 /**
- * Mantiene el estado de catálogo/detalle entre cambios de configuración de la
- * Activity y delega las operaciones de datos en CatalogoRepository.
+ * [ViewModel] encargado de gestionar la lógica de presentación y el estado para la exploración del catálogo online.
+ *
+ * @property repository Instancia del repositorio [CatalogoRepository].
  */
 class CatalogoViewModel(private val repository: CatalogoRepository) : ViewModel() {
+
     private val _catalogo = MutableStateFlow(CatalogoUiState())
-    val catalogo = _catalogo.asStateFlow()
+    val catalogo: StateFlow<CatalogoUiState> = _catalogo.asStateFlow()
 
     private val _detalle = MutableStateFlow(DetalleCatalogoUiState())
-    val detalle = _detalle.asStateFlow()
+    val detalle: StateFlow<DetalleCatalogoUiState> = _detalle.asStateFlow()
 
-    /** Lista completa que Room mantiene; la pantalla recibe solo las coincidencias. */
     private var juegosGuardados: List<JuegoCatalogo> = emptyList()
     private var plataforma = ""
     private var categoria = ""
 
     init {
-        // Room emite inmediatamente la caché mientras la primera petición está en curso.
         viewModelScope.launch {
             repository.observarCatalogo().collect { juegos ->
                 juegosGuardados = juegos
@@ -55,16 +68,19 @@ class CatalogoViewModel(private val repository: CatalogoRepository) : ViewModel(
         actualizarCatalogo()
     }
 
-    /** Aplica los filtros escogidos y vuelve a consultar el servicio remoto. */
+    /**
+     * Aplica los filtros seleccionados de plataforma y categoría y desencadena la consulta remota.
+     */
     fun buscar(plataformaElegida: String, categoriaElegida: String) {
         plataforma = plataformaElegida
-        // La API publica sus categorías como etiquetas en minúsculas (por ejemplo, shooter).
         categoria = categoriaElegida.trim().lowercase(Locale.ROOT)
         publicarCoincidencias()
         actualizarCatalogo()
     }
 
-    /** Aplica los mismos filtros a Room que se envían a FreeToGame. */
+    /**
+     * Filtra la lista en memoria según los parámetros de búsqueda activos y actualiza el [StateFlow].
+     */
     private fun publicarCoincidencias() {
         val coincidencias = juegosGuardados.filter { juego ->
             coincidePlataforma(juego.plataforma) &&
@@ -73,7 +89,9 @@ class CatalogoViewModel(private val repository: CatalogoRepository) : ViewModel(
         _catalogo.update { it.copy(juegos = coincidencias) }
     }
 
-    /** Adapta los nombres Windows/browser del API a lo que guarda la respuesta. */
+    /**
+     * Verifica la correspondencia de nombres entre las plataformas seleccionadas y las devueltas por la API.
+     */
     private fun coincidePlataforma(nombre: String): Boolean = when (plataforma.lowercase()) {
         "", "all" -> true
         "windows", "pc" -> nombre.contains("windows", ignoreCase = true) ||
@@ -83,7 +101,9 @@ class CatalogoViewModel(private val repository: CatalogoRepository) : ViewModel(
         else -> nombre.contains(plataforma, ignoreCase = true)
     }
 
-    /** Descarga y cachea el catálogo, conservando la lista local si la red falla. */
+    /**
+     * Ejecuta la sincronización remota del catálogo con el repositorio en una corrutina.
+     */
     private fun actualizarCatalogo() {
         viewModelScope.launch {
             _catalogo.update { it.copy(cargando = true, error = null) }
@@ -93,7 +113,6 @@ class CatalogoViewModel(private val repository: CatalogoRepository) : ViewModel(
                     categoria = categoria.ifBlank { null }
                 )
             } catch (cancelacion: CancellationException) {
-                // La cancelación es normal cuando se cierra la pantalla o se destruye el ViewModel.
                 throw cancelacion
             } catch (_: Exception) {
                 val tieneCache = juegosGuardados.isNotEmpty()
@@ -110,7 +129,9 @@ class CatalogoViewModel(private val repository: CatalogoRepository) : ViewModel(
         }
     }
 
-    /** Consulta el detalle, usando la ficha cacheada si la red no está disponible. */
+    /**
+     * Carga la información detallada de un juego determinado por su identificador.
+     */
     fun cargarDetalle(id: Int) {
         viewModelScope.launch {
             _detalle.value = DetalleCatalogoUiState(cargando = true)
@@ -124,7 +145,9 @@ class CatalogoViewModel(private val repository: CatalogoRepository) : ViewModel(
         }
     }
 
-    /** Guarda en la colección personal el juego que se está viendo. */
+    /**
+     * Añade un juego del catálogo explorado a la biblioteca personal local.
+     */
     fun anadirALaColeccion(id: Int) {
         viewModelScope.launch {
             try {
@@ -138,10 +161,14 @@ class CatalogoViewModel(private val repository: CatalogoRepository) : ViewModel(
         }
     }
 
-    /** Reintenta la petición manteniendo los filtros actualmente seleccionados. */
+    /**
+     * Vuelve a intentar la solicitud remota del catálogo.
+     */
     fun reintentar() = actualizarCatalogo()
 
-    /** Factory sencilla para proporcionar el repositorio sin una librería de DI. */
+    /**
+     * Factory de la clase [CatalogoViewModel].
+     */
     class Factory(private val repository: CatalogoRepository) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
@@ -152,3 +179,4 @@ class CatalogoViewModel(private val repository: CatalogoRepository) : ViewModel(
         }
     }
 }
+

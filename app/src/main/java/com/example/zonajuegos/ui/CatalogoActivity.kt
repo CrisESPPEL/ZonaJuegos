@@ -21,8 +21,13 @@ import com.example.zonajuegos.data.repository.CatalogoDependencies
 import com.example.zonajuegos.ui.adapter.CatalogoAdapter
 import kotlinx.coroutines.launch
 
-/** Catálogo online de juegos free-to-play, respaldado por Room para modo sin conexión. */
+/**
+ * Pantalla que permite explorar y buscar en el catálogo online de juegos free-to-play.
+ *
+ * Utiliza [CatalogoViewModel] para manejar la lógica de estado y soporte offline a través de Room.
+ */
 class CatalogoActivity : AppCompatActivity() {
+
     private lateinit var viewModel: CatalogoViewModel
     private lateinit var adaptador: CatalogoAdapter
     private lateinit var progreso: ProgressBar
@@ -32,11 +37,24 @@ class CatalogoActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_catalogo)
 
-        // La Activity solo conecta vistas y observa el estado publicado por ViewModel.
+        initViewModel()
+        initViews()
+        observeData()
+    }
+
+    /**
+     * Configura el ViewModel parametrizado con [CatalogoDependencies].
+     */
+    private fun initViewModel() {
         val repository = CatalogoDependencies.repository(applicationContext)
         viewModel = ViewModelProvider(this, CatalogoViewModel.Factory(repository))
             .get(CatalogoViewModel::class.java)
+    }
 
+    /**
+     * Vincula las vistas e interactores del layout XML.
+     */
+    private fun initViews() {
         progreso = findViewById(R.id.pbCatalogo)
         mensaje = findViewById(R.id.tvEstadoCatalogo)
         val plataforma = findViewById<Spinner>(R.id.spPlataformaCatalogo)
@@ -49,11 +67,11 @@ class CatalogoActivity : AppCompatActivity() {
         )
 
         adaptador = CatalogoAdapter { juego ->
-            startActivity(
-                Intent(this, DetalleCatalogoActivity::class.java)
-                    .putExtra(DetalleCatalogoActivity.EXTRA_JUEGO_ID, juego.id)
-            )
+            val intent = Intent(this, DetalleCatalogoActivity::class.java)
+                .putExtra(DetalleCatalogoActivity.EXTRA_JUEGO_ID, juego.id)
+            startActivity(intent)
         }
+
         findViewById<RecyclerView>(R.id.rvCatalogo).apply {
             layoutManager = LinearLayoutManager(this@CatalogoActivity)
             adapter = adaptador
@@ -67,8 +85,14 @@ class CatalogoActivity : AppCompatActivity() {
             }
             viewModel.buscar(plataformaApi, categoria.text.toString().trim())
         }
-        findViewById<Button>(R.id.btnVolverCatalogo).setOnClickListener { finish() }
 
+        findViewById<Button>(R.id.btnVolverCatalogo).setOnClickListener { finish() }
+    }
+
+    /**
+     * Recolecta el estado del catálogo ([CatalogoUiState]) expuesto por el ViewModel.
+     */
+    private fun observeData() {
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 viewModel.catalogo.collect { estado ->
@@ -84,3 +108,4 @@ class CatalogoActivity : AppCompatActivity() {
         }
     }
 }
+

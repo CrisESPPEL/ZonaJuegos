@@ -1,36 +1,48 @@
 package com.example.zonajuegos.data.local
 
 import android.content.Context
-import com.example.zonajuegos.data.entity.Partida
-import com.example.zonajuegos.data.entity.JuegoCatalogo
-import com.example.zonajuegos.data.entity.Videojuego
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
+import com.example.zonajuegos.data.entity.JuegoCatalogo
+import com.example.zonajuegos.data.entity.Partida
+import com.example.zonajuegos.data.entity.Videojuego
 
-/** Base Room central: una única instancia compartida durante la vida del proceso. */
-@Database(entities = [Videojuego::class, Partida::class, JuegoCatalogo::class], version = 5, exportSchema = false)
+/**
+ * Base de datos principal de Room de la aplicación ZonaJuegos.
+ *
+ * Mantiene un patrón Singleton hilo-seguro (`thread-safe`) mediante la anotación [@Volatile]
+ * y bloque de sincronización manual para evitar la instanciación duplicada de SQLite.
+ * Gestiona el esquema de tablas para las entidades [Videojuego], [Partida] y [JuegoCatalogo].
+ */
+@Database(
+    entities = [Videojuego::class, Partida::class, JuegoCatalogo::class],
+    version = 5,
+    exportSchema = false
+)
 abstract class VideojuegoDatabase : RoomDatabase() {
 
-    /** DAO que ofrece lecturas reactivas y escrituras suspendidas. */
+    /**
+     * Proporciona acceso al Data Access Object ([VideojuegoDao]) asociado.
+     */
     abstract fun videojuegoDao(): VideojuegoDao
 
     companion object {
-        /** Volatile hace visible la instancia correctamente entre hilos. */
+
+        /**
+         * Instancia Singleton única volátil de la base de datos.
+         */
         @Volatile
         private var INSTANCE: VideojuegoDatabase? = null
 
         /**
-         * Migra la tabla existente sin borrar los juegos que ya se guardaron en
-         * la versión 1. Las columnas nuevas reciben valores seguros para filas
-         * antiguas; los campos opcionales empiezan como NULL.
+         * Migración Versión 1 a 2: Incorpora metadatos adicionales en la tabla `videojuegos`.
          */
         private val MIGRATION_1_2 = object : Migration(1, 2) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("ALTER TABLE videojuegos ADD COLUMN imagenUrl TEXT")
-                // Campos heredados de una versión anterior; se conservan para actualizar Room sin perder datos.
                 db.execSQL("ALTER TABLE videojuegos ADD COLUMN rawgId INTEGER")
                 db.execSQL("ALTER TABLE videojuegos ADD COLUMN trailerUrl TEXT")
                 db.execSQL("ALTER TABLE videojuegos ADD COLUMN tiempoCompletar TEXT")
@@ -41,7 +53,9 @@ abstract class VideojuegoDatabase : RoomDatabase() {
             }
         }
 
-        /** Añade el historial local de sesiones sin perder los datos de cada juego. */
+        /**
+         * Migración Versión 2 a 3: Crea la tabla de partidas relacionales con clave foránea en cascada e índices.
+         */
         private val MIGRATION_2_3 = object : Migration(2, 3) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL(
@@ -59,7 +73,9 @@ abstract class VideojuegoDatabase : RoomDatabase() {
             }
         }
 
-        /** Añade el estado de progreso y asigna «No jugado» a juegos anteriores. */
+        /**
+         * Migración Versión 3 a 4: Agrega la columna de estado de progreso del juego a la tabla `videojuegos`.
+         */
         private val MIGRATION_3_4 = object : Migration(3, 4) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL(
@@ -69,8 +85,7 @@ abstract class VideojuegoDatabase : RoomDatabase() {
         }
 
         /**
-         * Añade el enlace del catálogo a la biblioteca existente y crea una
-         * tabla separada para cachear las respuestas de FreeToGame.
+         * Migración Versión 4 a 5: Agrega la columna `urlJuego` a la biblioteca e introduce la tabla `catalogo_juegos`.
          */
         private val MIGRATION_4_5 = object : Migration(4, 5) {
             override fun migrate(db: SupportSQLiteDatabase) {
@@ -97,8 +112,10 @@ abstract class VideojuegoDatabase : RoomDatabase() {
         }
 
         /**
-         * Devuelve la base compartida; synchronized evita abrir dos bases a la
-         * vez si dos pantallas solicitan el DAO al mismo tiempo.
+         * Retorna la instancia activa Singleton de la base de datos de la aplicación.
+         *
+         * @param context Contexto de la aplicación para construir la base de datos en almacenamiento interno.
+         * @return Instancia única de [VideojuegoDatabase].
          */
         fun getDatabase(context: Context): VideojuegoDatabase = INSTANCE ?: synchronized(this) {
             INSTANCE ?: Room.databaseBuilder(
@@ -112,3 +129,4 @@ abstract class VideojuegoDatabase : RoomDatabase() {
         }
     }
 }
+

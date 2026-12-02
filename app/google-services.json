@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "617975361010",
+    "project_id": "zonajuegos-8f61f",
+    "storage_bucket": "zonajuegos-8f61f.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:617975361010:android:4bf1457281768692878f6b",
+        "android_client_info": {
+          "package_name": "com.example.zonajuegos"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCSAL2PQMNwZZa6XaZb4yh8u0edAo9j2R8"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

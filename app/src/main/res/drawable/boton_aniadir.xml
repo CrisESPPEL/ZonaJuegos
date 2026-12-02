@@ -1,9 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<shape xmlns:android="http://schemas.android.com/apk/res/android"
-    android:shape="rectangle">
+<!-- Botón primario de acción con efecto de iluminación y destello (Ripple) al pulsar -->
+<ripple xmlns:android="http://schemas.android.com/apk/res/android"
+    android:color="#C7D2FE"> <!-- Iluminación neón brillante al presionar -->
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="#6366F1" />
+            <corners android:radius="14dp" />
+        </shape>
+    </item>
+</ripple>
 
-    <solid android:color="#ef9853" />
-
-    <corners android:radius="24dp" />
-
-</shape>

@@ -10,17 +10,28 @@ import com.example.zonajuegos.R
 import com.example.zonajuegos.data.entity.JuegoCatalogo
 import com.example.zonajuegos.util.ImageLoader
 
-/** Adaptador sencillo para los juegos que vienen de la API, no de la biblioteca personal. */
-class CatalogoAdapter(private val alSeleccionar: (JuegoCatalogo) -> Unit) :
-    RecyclerView.Adapter<CatalogoAdapter.JuegoViewHolder>() {
+/**
+ * Adaptador de [RecyclerView] para renderizar elementos de la lista del catálogo online ([JuegoCatalogo]).
+ *
+ * @property alSeleccionar Callback invocada al hacer clic sobre un elemento del catálogo.
+ */
+class CatalogoAdapter(
+    private val alSeleccionar: (JuegoCatalogo) -> Unit
+) : RecyclerView.Adapter<CatalogoAdapter.JuegoViewHolder>() {
 
     private val juegos = mutableListOf<JuegoCatalogo>()
 
+    /**
+     * ViewHolder que mantiene la referencia a los controles de vista de cada ítem del catálogo.
+     */
     inner class JuegoViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
         private val portada: ImageView = itemView.findViewById(R.id.ivCatalogoPortada)
         private val titulo: TextView = itemView.findViewById(R.id.tvCatalogoTitulo)
         private val descripcion: TextView = itemView.findViewById(R.id.tvCatalogoDescripcion)
 
+        /**
+         * Enlaza los datos del modelo [JuegoCatalogo] con las vistas.
+         */
         fun enlazar(juego: JuegoCatalogo) {
             titulo.text = juego.titulo
             descripcion.text = listOf(juego.genero, juego.plataforma)
@@ -43,10 +54,15 @@ class CatalogoAdapter(private val alSeleccionar: (JuegoCatalogo) -> Unit) :
 
     override fun getItemCount(): Int = juegos.size
 
-    /** Reemplaza las filas visibles tras una emisión de Room o una nueva consulta. */
+    /**
+     * Reemplaza los elementos actuales de la lista por los proporcionados y notifica el cambio.
+     *
+     * @param nuevaLista Nueva lista de elementos del catálogo a desplegar.
+     */
     fun mostrar(nuevaLista: List<JuegoCatalogo>) {
         juegos.clear()
         juegos.addAll(nuevaLista)
         notifyDataSetChanged()
     }
 }
+

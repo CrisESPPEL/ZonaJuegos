@@ -7,9 +7,17 @@ import androidx.room.Index
 import androidx.room.PrimaryKey
 
 /**
- * Una sesión local de juego. Guardar una fila por sesión permite contar con
- * precisión qué juego se ha marcado como jugado cerca de cada zona, en vez de
- * atribuir todas sus partidas a la última ubicación conocida.
+ * Entidad de Room que representa el registro individual de una sesión de juego jugada localmente.
+ *
+ * Almacenar un registro por cada sesión de juego permite llevar un recuento exacto de frecuencia
+ * y registrar las coordenadas geográficas aproximadas donde tuvo lugar cada sesión,
+ * manteniendo una relación de clave foránea en cascada con la entidad [Videojuego].
+ *
+ * @property id Identificador clave primaria autogenerado por SQLite.
+ * @property videojuegoId Identificador del juego al que pertenece esta sesión de juego (clave foránea).
+ * @property latitud Coordenada de latitud aproximada registrada al guardar la sesión.
+ * @property longitud Coordenada de longitud aproximada registrada al guardar la sesión.
+ * @property fecha Marca de tiempo Unix en milisegundos cuando se registró la partida.
  */
 @Entity(
     tableName = "partidas",
@@ -24,13 +32,10 @@ import androidx.room.PrimaryKey
     indices = [Index("videojuegoId")]
 )
 data class Partida(
-    /** Identificador único de la sesión. */
     @PrimaryKey(autoGenerate = true) val id: Int = 0,
-    /** Juego al que pertenece; borrar el juego elimina sus sesiones asociadas. */
     val videojuegoId: Int,
-    /** Coordenadas aproximadas guardadas solo si la persona concedió el permiso. */
     val latitud: Double,
     val longitud: Double,
-    /** Momento local de la sesión para auditoría y ordenación futura. */
     val fecha: Long = System.currentTimeMillis()
 )
+

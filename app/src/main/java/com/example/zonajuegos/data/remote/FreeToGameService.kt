@@ -7,7 +7,9 @@ import retrofit2.converter.gson.GsonConverterFactory
 import retrofit2.http.GET
 import retrofit2.http.Query
 
-/** Campos de la lista o ficha de juego que devuelve el JSON de FreeToGame. */
+/**
+ * Data Transfer Object (DTO) que mapea los atributos JSON recibidos de la API FreeToGame.
+ */
 data class FreeToGameDto(
     val id: Int,
     val title: String,
@@ -25,13 +27,17 @@ data class FreeToGameDto(
     @SerializedName("minimum_system_requirements") val requisitos: FreeToGameRequirementsDto? = null
 )
 
-/** Una captura que la API enlaza desde la ficha ampliada del juego. */
+/**
+ * DTO para capturas de pantalla individuales asociadas a un videojuego.
+ */
 data class FreeToGameScreenshotDto(
     val id: Int? = null,
     val image: String? = null
 )
 
-/** Requisitos mínimos opcionales que aparecen en algunas fichas. */
+/**
+ * DTO con las especificaciones técnicas y requisitos mínimos del sistema.
+ */
 data class FreeToGameRequirementsDto(
     val os: String? = null,
     val processor: String? = null,
@@ -41,24 +47,35 @@ data class FreeToGameRequirementsDto(
 )
 
 /**
- * Contrato REST. FreeToGame devuelve una lista JSON en `/games` y un único
- * objeto JSON en `/game?id=...`; no requiere API key.
+ * Interfaz de servicio de Retrofit que define los endpoints HTTP para comunicarse con la API de FreeToGame.
  */
 interface FreeToGameService {
+
+    /**
+     * Consulta el catálogo general de videojuegos filtrando opcionalmente por plataforma o categoría.
+     */
     @GET("games")
     suspend fun listarJuegos(
         @Query("platform") plataforma: String? = null,
         @Query("category") categoria: String? = null
     ): Response<List<FreeToGameDto>>
 
+    /**
+     * Consulta la información detallada de un juego específico a través de su identificador.
+     */
     @GET("game")
     suspend fun obtenerJuego(@Query("id") id: Int): Response<FreeToGameDto>
 }
 
-/** Crea una única instancia Retrofit reutilizable durante la ejecución de la app. */
+/**
+ * Singleton que gestiona la instancia del cliente Retrofit para la API de FreeToGame.
+ */
 object FreeToGameClient {
     private const val BASE_URL = "https://www.freetogame.com/api/"
 
+    /**
+     * Instancia perezosa (`lazy`) del servicio [FreeToGameService] configurada con conversor Gson.
+     */
     val service: FreeToGameService by lazy {
         Retrofit.Builder()
             .baseUrl(BASE_URL)
@@ -67,3 +84,4 @@ object FreeToGameClient {
             .create(FreeToGameService::class.java)
     }
 }
+

@@ -5,11 +5,22 @@ import com.bumptech.glide.Glide
 import com.bumptech.glide.load.engine.DiskCacheStrategy
 
 /**
- * Punto único para mostrar carátulas e imágenes remotas o locales.
- * Glide gestiona descargas en segundo plano, recicla solicitudes de listas y
- * mantiene una caché local para reducir tráfico y ayudar sin conexión.
+ * Singleton encargado de la carga centralizada y optimizada de imágenes en la aplicación.
+ *
+ * Utiliza la biblioteca Glide para gestionar operaciones en segundo plano, la memoria caché,
+ * la caché en disco y la reutilización eficiente de vistas dentro de componentes como RecyclerView.
  */
 object ImageLoader {
+
+    /**
+     * Carga una imagen remota o local en el [ImageView] especificado.
+     *
+     * Si la fuente es nula o está vacía, se limpia la solicitud activa en el [ImageView]
+     * y se establece una imagen de marcador de posición por defecto.
+     *
+     * @param imageView Componente de interfaz de usuario donde se mostrará la imagen.
+     * @param source URL remota, ruta local o URI de la imagen a cargar.
+     */
     fun load(imageView: ImageView, source: String?) {
         if (source.isNullOrBlank()) {
             Glide.with(imageView).clear(imageView)
@@ -26,3 +37,4 @@ object ImageLoader {
             .into(imageView)
     }
 }
+

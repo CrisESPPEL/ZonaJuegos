@@ -1,10 +1,29 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Paleta de colores principal de la aplicación ZonaJuegos (Tema Oscuro) -->
 <resources>
-    <color name="purple_200">#FFBB86FC</color>
-    <color name="purple_500">#FF6200EE</color>
-    <color name="purple_700">#FF3700B3</color>
-    <color name="teal_200">#FF03DAC5</color>
-    <color name="teal_700">#FF018786</color>
+    <!-- Colores de fondo y superficies para interfaz oscura -->
+    <color name="bg_dark_main">#12151E</color>
+    <color name="bg_dark_surface">#1E2330</color>
+    <color name="bg_dark_card">#232836</color>
+    <color name="bg_dark_input">#1A1D28</color>
+
+    <!-- Colores de acento violeta neón y cian para componentes activos -->
+    <color name="accent_purple">#6366F1</color>
+    <color name="accent_purple_dark">#4F46E5</color>
+    <color name="accent_cyan">#06B6D4</color>
+    <color name="accent_orange">#F97316</color>
+
+    <!-- Textos de alto contraste sobre fondo oscuro -->
+    <color name="text_primary">#F3F4F6</color>
+    <color name="text_secondary">#94A3B8</color>
+    <color name="text_muted">#64748B</color>
+
+    <!-- Compatibilidad con recursos por defecto -->
+    <color name="purple_200">#6366F1</color>
+    <color name="purple_500">#4F46E5</color>
+    <color name="purple_700">#4338CA</color>
+    <color name="teal_200">#06B6D4</color>
+    <color name="teal_700">#0891B2</color>
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
 </resources>

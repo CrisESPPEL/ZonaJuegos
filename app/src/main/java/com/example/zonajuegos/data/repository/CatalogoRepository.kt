@@ -9,13 +9,18 @@ import com.example.zonajuegos.data.remote.FreeToGameClient
 import com.example.zonajuegos.data.remote.FreeToGameDto
 import com.example.zonajuegos.data.remote.FreeToGameService
 import com.google.gson.Gson
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.Flow
 import java.io.IOException
 
 /**
- * Único punto que decide cuándo usar Internet, cuándo usar Room y cómo pasar
- * de los modelos HTTP a los modelos persistidos de la aplicación.
+ * Repositorio del catálogo online que implementa el patrón Single Source of Truth (SSOT).
+ *
+ * Sincroniza los datos provenientes de la API remota FreeToGame con la base de datos local Room
+ * para proporcionar capacidades offline transparentes.
+ *
+ * @property dao Instancia del Data Access Object local.
+ * @property servicio Cliente de la API remota FreeToGame.
  */
 class CatalogoRepository(
     private val dao: VideojuegoDao,
@@ -23,12 +28,15 @@ class CatalogoRepository(
 ) {
     private val gson = Gson()
 
-    /** Observa Room: la lista se puede dibujar antes de terminar una petición. */
+    /**
+     * Observa el catálogo guardado en la base de datos local como un flujo [Flow].
+     */
     fun observarCatalogo(): Flow<List<JuegoCatalogo>> = dao.observarCatalogo()
 
     /**
-     * Consulta el listado remoto y lo actualiza en Room. Si falla la red, lanza
-     * un error para que la pantalla muestre el mensaje; Room conserva la caché.
+     * Realiza una petición de red para actualizar el catálogo local según los filtros de plataforma y categoría.
+     *
+     * @throws IOException Si ocurre un error de red o la respuesta HTTP no es exitosa.
      */
     suspend fun actualizarCatalogo(plataforma: String?, categoria: String?) {
         val respuesta = servicio.listarJuegos(plataforma, categoria)
@@ -41,8 +49,8 @@ class CatalogoRepository(
     }
 
     /**
-     * Busca detalle actualizado. Si el servidor no responde, devuelve la copia
-     * local para que la ficha siga abierta sin conexión.
+     * Recupera el detalle de un juego específico.
+     * Intenta primero consultar la API remota y actualizar Room; si falla por red, recurre al almacenamiento local.
      */
     suspend fun obtenerDetalle(id: Int): JuegoCatalogo {
         try {
@@ -56,17 +64,18 @@ class CatalogoRepository(
                 }
             }
         } catch (cancelacion: CancellationException) {
-            // No convertir la salida de la pantalla en un intento de lectura offline.
             throw cancelacion
         } catch (_: Exception) {
-            // La consulta local de abajo es el respaldo si falta Internet o falla el servidor.
+            // Respaldo offline mediante la consulta en base de datos local.
         }
 
         return dao.obtenerJuegoCatalogo(id)
             ?: throw IOException("No hay conexión ni una ficha guardada para este juego.")
     }
 
-    /** Añade a la biblioteca personal los datos que la persona ya vio en el catálogo. */
+    /**
+     * Convierte una entrada del catálogo en un objeto [Videojuego] de la biblioteca personal del usuario.
+     */
     suspend fun anadirALaColeccion(id: Int) {
         val juego = dao.obtenerJuegoCatalogo(id)
             ?: throw IOException("Primero hay que cargar la ficha del juego.")
@@ -82,7 +91,9 @@ class CatalogoRepository(
         )
     }
 
-    /** Convierte un DTO sin asumir que los campos opcionales siempre existen. */
+    /**
+     * Transforma un [FreeToGameDto] remoto en la entidad persistible [JuegoCatalogo].
+     */
     private fun convertir(dto: FreeToGameDto): JuegoCatalogo? {
         if (dto.id <= 0 || dto.title.isBlank()) return null
 
@@ -103,7 +114,9 @@ class CatalogoRepository(
         )
     }
 
-    /** Los juegos del catálogo usan Windows o navegador; se mapea Windows a PC. */
+    /**
+     * Normaliza los textos de plataformas proporcionados por la API a la taxonomía utilizada en la aplicación.
+     */
     private fun normalizarPlataforma(plataforma: String): String = when {
         plataforma.contains("windows", ignoreCase = true) -> "PC"
         plataforma.contains("browser", ignoreCase = true) || plataforma.contains("web", ignoreCase = true) -> "Navegador"
@@ -111,10 +124,13 @@ class CatalogoRepository(
     }
 }
 
-/** Construye dependencias compartidas para que las Activities no creen clientes HTTP distintos. */
+/**
+ * Proveedor de dependencias para la instanciación de [CatalogoRepository].
+ */
 object CatalogoDependencies {
     fun repository(context: Context): CatalogoRepository = CatalogoRepository(
         dao = VideojuegoDatabase.getDatabase(context).videojuegoDao(),
         servicio = FreeToGameClient.service
     )
 }
+

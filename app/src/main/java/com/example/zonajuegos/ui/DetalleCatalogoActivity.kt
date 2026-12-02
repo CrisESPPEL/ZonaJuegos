@@ -19,11 +19,17 @@ import com.example.zonajuegos.data.repository.CatalogoDependencies
 import com.example.zonajuegos.util.ImageLoader
 import kotlinx.coroutines.launch
 
-/** Ficha ampliada de FreeToGame con opción de guardar el juego en la biblioteca. */
+/**
+ * Pantalla que muestra el detalle completo de un juego del catálogo remoto FreeToGame.
+ *
+ * Permite visualizar metadatos extensos, abrir su sitio web oficial y añadir el juego a la colección.
+ */
 class DetalleCatalogoActivity : AppCompatActivity() {
+
     private lateinit var viewModel: CatalogoViewModel
 
     companion object {
+        /** Clave para la transferencia del identificador del juego a través del Intent. */
         const val EXTRA_JUEGO_ID = "extra_juego_catalogo_id"
     }
 
@@ -37,16 +43,36 @@ class DetalleCatalogoActivity : AppCompatActivity() {
             return
         }
 
+        initViewModel()
+        setupListeners(id)
+        observeState()
+
+        viewModel.cargarDetalle(id)
+    }
+
+    /**
+     * Inicializa la instancia del [CatalogoViewModel].
+     */
+    private fun initViewModel() {
         val repository = CatalogoDependencies.repository(applicationContext)
         viewModel = ViewModelProvider(this, CatalogoViewModel.Factory(repository))
             .get(CatalogoViewModel::class.java)
+    }
 
+    /**
+     * Configura los escuchadores de los botones de la interfaz.
+     */
+    private fun setupListeners(id: Int) {
         findViewById<Button>(R.id.btnVolverDetalleCatalogo).setOnClickListener { finish() }
         findViewById<Button>(R.id.btnAnadirBiblioteca).setOnClickListener {
             viewModel.anadirALaColeccion(id)
         }
-        viewModel.cargarDetalle(id)
+    }
 
+    /**
+     * Suscribe la vista al estado expuesto por [CatalogoViewModel.detalle].
+     */
+    private fun observeState() {
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 viewModel.detalle.collect { estado -> mostrarEstado(estado) }
@@ -54,7 +80,9 @@ class DetalleCatalogoActivity : AppCompatActivity() {
         }
     }
 
-    /** Actualiza la pantalla solo con datos de Room/ViewModel, nunca desde la capa HTTP. */
+    /**
+     * Actualiza las vistas de la interfaz en función del estado [DetalleCatalogoUiState].
+     */
     private fun mostrarEstado(estado: DetalleCatalogoUiState) {
         findViewById<ProgressBar>(R.id.pbDetalleCatalogo).visibility =
             if (estado.cargando) View.VISIBLE else View.GONE
@@ -86,3 +114,4 @@ class DetalleCatalogoActivity : AppCompatActivity() {
         }
     }
 }
+

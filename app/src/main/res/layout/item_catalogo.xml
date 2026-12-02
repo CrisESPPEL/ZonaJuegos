@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Una fila del catálogo remoto, con miniatura, nombre, género y plataforma. -->
+<!-- Tarjeta individual de elemento del catálogo online con diseño oscuro estilo Playnite -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginBottom="8dp"
+    android:layout_marginBottom="10dp"
     android:background="@drawable/fondo_tarjeta"
     android:clickable="true"
     android:focusable="true"
@@ -11,6 +11,7 @@
     android:orientation="horizontal"
     android:padding="10dp">
 
+    <!-- Miniatura de portada de juego -->
     <ImageView
         android:id="@+id/ivCatalogoPortada"
         android:layout_width="112dp"
@@ -19,6 +20,7 @@
         android:contentDescription="Miniatura del juego"
         android:scaleType="centerCrop" />
 
+    <!-- Datos principales de título, género y plataforma -->
     <LinearLayout
         android:layout_width="0dp"
         android:layout_height="wrap_content"
@@ -28,7 +30,7 @@
             android:id="@+id/tvCatalogoTitulo"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:textColor="#20233A"
+            android:textColor="#F3F4F6"
             android:textSize="16sp"
             android:textStyle="bold" />
         <TextView
@@ -36,7 +38,8 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
-            android:textColor="#62677C"
+            android:textColor="#A78BFA"
             android:textSize="13sp" />
     </LinearLayout>
 </LinearLayout>
+

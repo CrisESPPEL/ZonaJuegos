@@ -6,8 +6,18 @@ import com.example.zonajuegos.data.entity.Videojuego
 import com.example.zonajuegos.data.repository.BibliotecaRepository
 import kotlinx.coroutines.flow.Flow
 
-/** ViewModel fino: publica el flujo de Room y delega las acciones al repositorio. */
+/**
+ * [ViewModel] encargado de exponer el estado de la biblioteca de juegos y delegar las operaciones de datos al [BibliotecaRepository].
+ *
+ * Mantiene la separación de preocupaciones de la capa de vista y sobrevive a los cambios de configuración.
+ *
+ * @property repository Instancia del repositorio de la biblioteca.
+ */
 class BibliotecaViewModel(private val repository: BibliotecaRepository) : ViewModel() {
+
+    /**
+     * Flujo reactivo público que emite la lista completa de videojuegos guardados en Room.
+     */
     val juegos: Flow<List<Videojuego>> = repository.observarJuegos()
 
     suspend fun insertar(juego: Videojuego) = repository.insertar(juego)
@@ -18,7 +28,9 @@ class BibliotecaViewModel(private val repository: BibliotecaRepository) : ViewMo
     suspend fun registrarPartida(id: Int, latitud: Double?, longitud: Double?) =
         repository.registrarPartida(id, latitud, longitud)
 
-    /** Crea el ViewModel con acceso a Room sin añadir una librería de inyección. */
+    /**
+     * Factory para la instanciación parametrizada de [BibliotecaViewModel].
+     */
     class Factory(private val repository: BibliotecaRepository) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
@@ -29,3 +41,4 @@ class BibliotecaViewModel(private val repository: BibliotecaRepository) : ViewMo
         }
     }
 }
+

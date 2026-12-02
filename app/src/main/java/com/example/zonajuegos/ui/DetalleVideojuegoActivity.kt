@@ -1,9 +1,5 @@
 package com.example.zonajuegos.ui
 
-import com.example.zonajuegos.R
-import com.example.zonajuegos.data.entity.Videojuego
-import com.example.zonajuegos.data.repository.BibliotecaDependencies
-import com.example.zonajuegos.util.ImageLoader
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -24,9 +20,12 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
+import com.example.zonajuegos.R
+import com.example.zonajuegos.data.entity.Videojuego
+import com.example.zonajuegos.data.repository.BibliotecaDependencies
+import com.example.zonajuegos.util.ImageLoader
 import kotlinx.coroutines.launch
 
-/** Valores estables que se guardan en Room y aparecen en el desplegable. */
 private const val ESTADO_JUGADO = "Jugado"
 private const val ESTADO_NO_JUGADO = "No jugado"
 private const val ESTADO_JUGANDO = "Jugando"
@@ -34,17 +33,22 @@ private const val ESTADO_PENDIENTE = "Pendiente por jugar"
 private const val ESTADO_COMPLETADO = "Completado"
 private const val ESTADO_LOGROS = "Todos los logros conseguidos"
 
-/** Ficha de un juego: muestra sus datos, guarda su estado y abre su tráiler. */
+/**
+ * Pantalla de detalle y gestión de estado de un videojuego de la biblioteca personal.
+ *
+ * Permite cambiar el estado de progreso, incrementar el contador de partidas registrando
+ * la ubicación física aproximada mediante permisos de sistema y reproducir tráileres vinculados.
+ */
 class DetalleVideojuegoActivity : AppCompatActivity() {
 
     private lateinit var bibliotecaViewModel: BibliotecaViewModel
     private lateinit var selectorEstado: Spinner
     private var juego: Videojuego? = null
 
-    /** Evita guardar como nuevo estado la selección que se carga desde Room. */
+    /** Evita registrar falsas transiciones de estado durante el inflado de vistas. */
     private var preparandoSelector = false
 
-    /** Si se concede el permiso, registra la partida con la ubicación aproximada disponible. */
+    /** Contract de Activity Result para solicitar permisos de ubicación en tiempo de ejecución. */
     private val permisoUbicacion = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { concedido ->
@@ -52,10 +56,10 @@ class DetalleVideojuegoActivity : AppCompatActivity() {
     }
 
     companion object {
-        /** Clave con la que la tarjeta de colección envía el ID local de Room. */
+        /** Clave para la transferencia del identificador del videojuego vía Intent. */
         const val EXTRA_VIDEOJUEGO_ID = "extra_videojuego_id"
 
-        /** Una ubicación almacenada con más antigüedad no sirve para registrar una partida actual. */
+        /** Tiempo máximo de antigüedad (en ms) permitido para considerar válida una ubicación en caché. */
         private const val UBICACION_RECIENTE_MS = 2 * 60 * 60 * 1000L
     }
 
@@ -63,16 +67,9 @@ class DetalleVideojuegoActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_detalle_videojuego)
 
-        bibliotecaViewModel = ViewModelProvider(
-            this,
-            BibliotecaViewModel.Factory(BibliotecaDependencies.repository(applicationContext))
-        )[BibliotecaViewModel::class.java]
-        selectorEstado = findViewById(R.id.spEstadoJuego)
+        initViewModel()
+        initViews()
 
-        findViewById<Button>(R.id.btnVolverDetalle).setOnClickListener { finish() }
-        findViewById<Button>(R.id.btnVerTrailer).setOnClickListener { abrirTrailer() }
-
-        // Solo se pasa el ID entre pantallas; Room sigue siendo la fuente de datos.
         val id = intent.getIntExtra(EXTRA_VIDEOJUEGO_ID, 0)
         if (id <= 0) {
             Toast.makeText(this, "No se encontró el juego.", Toast.LENGTH_SHORT).show()
@@ -83,7 +80,28 @@ class DetalleVideojuegoActivity : AppCompatActivity() {
         lifecycleScope.launch { cargarJuego(id) }
     }
 
-    /** Lee la ficha actual de Room y conecta todos los controles de la pantalla. */
+    /**
+     * Inicializa la instancia del [BibliotecaViewModel].
+     */
+    private fun initViewModel() {
+        bibliotecaViewModel = ViewModelProvider(
+            this,
+            BibliotecaViewModel.Factory(BibliotecaDependencies.repository(applicationContext))
+        )[BibliotecaViewModel::class.java]
+    }
+
+    /**
+     * Vincula las vistas e interactores principales de la pantalla.
+     */
+    private fun initViews() {
+        selectorEstado = findViewById(R.id.spEstadoJuego)
+        findViewById<Button>(R.id.btnVolverDetalle).setOnClickListener { finish() }
+        findViewById<Button>(R.id.btnVerTrailer).setOnClickListener { abrirTrailer() }
+    }
+
+    /**
+     * Consulta los datos del juego en Room y llena todos los controles visuales.
+     */
     private suspend fun cargarJuego(id: Int) {
         val cargado = bibliotecaViewModel.obtenerPorId(id)
         if (cargado == null) {
@@ -111,18 +129,18 @@ class DetalleVideojuegoActivity : AppCompatActivity() {
         prepararSelectorEstado(cargado)
     }
 
-    /** Distingue un dato desconocido de un juego que no tiene logros. */
+    /** Genera el texto informativo relativo a los logros del juego. */
     private fun textoLogros(videojuego: Videojuego): String = when {
         videojuego.numeroLogros != null -> "Número de logros: ${videojuego.numeroLogros}"
         videojuego.tieneLogros -> "Tiene logros; no se conoce el número."
         else -> "Logros: no hay información disponible."
     }
 
-    /** Devuelve el texto del contador de partidas guardado localmente. */
+    /** Genera el texto informativo relativo al total de partidas jugadas. */
     private fun textoPartidas(videojuego: Videojuego): String =
         "Partidas registradas en este dispositivo: ${videojuego.vecesJugado}"
 
-    /** Carga una carátula propia o la portada remota; muestra un icono si falta. */
+    /** Carga la imagen de portada usando la utilidad [ImageLoader]. */
     private fun mostrarPortada(videojuego: Videojuego) {
         val imagen = findViewById<ImageView>(R.id.ivPortada)
         val portada = videojuego.imagenUri ?: videojuego.imagenUrl
@@ -133,7 +151,7 @@ class DetalleVideojuegoActivity : AppCompatActivity() {
         }
     }
 
-    /** Ofrece el estado de logros solo cuando el juego tiene logros o así se indicó. */
+    /** Configura las opciones disponibles en el desplegable de estados del juego. */
     private fun prepararSelectorEstado(videojuego: Videojuego) {
         val estados = mutableListOf(
             ESTADO_JUGADO,
@@ -148,7 +166,6 @@ class DetalleVideojuegoActivity : AppCompatActivity() {
             estados.add(ESTADO_LOGROS)
         }
 
-        // Spinner es el desplegable estándar de Android y no necesita una dependencia extra.
         selectorEstado.adapter = ArrayAdapter(
             this,
             android.R.layout.simple_spinner_item,
@@ -162,7 +179,6 @@ class DetalleVideojuegoActivity : AppCompatActivity() {
         selectorEstado.setSelection(indiceGuardado.takeIf { it >= 0 } ?: estados.indexOf(ESTADO_NO_JUGADO))
         preparandoSelector = false
 
-        // Un cambio a un estado jugado registra una partida una sola vez por transición.
         selectorEstado.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
             override fun onNothingSelected(parent: AdapterView<*>?) = Unit
 
@@ -177,7 +193,7 @@ class DetalleVideojuegoActivity : AppCompatActivity() {
         }
     }
 
-    /** Persiste el estado y, al pasar a un estado jugado, registra la primera partida. */
+    /** Persiste el nuevo estado seleccionado en Room. */
     private fun guardarEstado(nuevoEstado: String) {
         val anterior = juego ?: return
         if (nuevoEstado == anterior.estado) return
@@ -195,7 +211,6 @@ class DetalleVideojuegoActivity : AppCompatActivity() {
                     indicaQueSeHaJugado(nuevoEstado)
                 if (pasaAEstadoJugado) pedirPermisoORegistrar()
             } catch (_: Exception) {
-                // Si falla el guardado, devolvemos el desplegable al valor que tenía Room.
                 prepararSelectorEstado(anterior)
                 Toast.makeText(this@DetalleVideojuegoActivity, "No se pudo guardar el estado.", Toast.LENGTH_LONG).show()
             } finally {
@@ -204,7 +219,7 @@ class DetalleVideojuegoActivity : AppCompatActivity() {
         }
     }
 
-    /** Solo estos estados confirman que la persona ya empezó a jugar. */
+    /** Evalúa si una cadena de estado corresponde a una categoría de juego activo. */
     private fun indicaQueSeHaJugado(estado: String): Boolean = estado in listOf(
         ESTADO_JUGADO,
         ESTADO_JUGANDO,
@@ -212,7 +227,7 @@ class DetalleVideojuegoActivity : AppCompatActivity() {
         ESTADO_LOGROS
     )
 
-    /** Pide ubicación aproximada para asociar la partida; si se deniega, la guarda sin GPS. */
+    /** Verifica los permisos de localización e inicia el flujo de solicitud o registro. */
     private fun pedirPermisoORegistrar() {
         val permisoConcedido = ContextCompat.checkSelfPermission(
             this,
@@ -226,7 +241,7 @@ class DetalleVideojuegoActivity : AppCompatActivity() {
         }
     }
 
-    /** Suma una partida y registra su posición solo si Android la pudo proporcionar. */
+    /** Registra el incremento de la partida en el repositorio e informa al usuario. */
     private fun registrarPartida(guardarUbicacion: Boolean) {
         val actual = juego ?: return
         lifecycleScope.launch {
@@ -252,8 +267,8 @@ class DetalleVideojuegoActivity : AppCompatActivity() {
         }
     }
 
-    /** Usa la última ubicación aproximada conocida; nunca inicia seguimiento en segundo plano. */
-    @Suppress("MissingPermission") // La función se llama tras comprobar el permiso del sistema.
+    /** Obtiene la última ubicación conocida reportada por el [LocationManager] del sistema. */
+    @Suppress("MissingPermission")
     private fun obtenerUltimaUbicacion(): Location? = try {
         val gestor = getSystemService(LOCATION_SERVICE) as LocationManager
         gestor.getProviders(true)
@@ -264,7 +279,7 @@ class DetalleVideojuegoActivity : AppCompatActivity() {
         null
     }
 
-    /** Abre un tráiler legado guardado o la página del juego enlazada desde FreeToGame. */
+    /** Lanza un intent implícito para abrir el enlace externo del tráiler o ficha del videojuego. */
     private fun abrirTrailer() {
         val actual = juego ?: return
         val url = actual.trailerUrl ?: actual.urlJuego
@@ -279,3 +294,4 @@ class DetalleVideojuegoActivity : AppCompatActivity() {
         }
     }
 }
+

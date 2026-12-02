@@ -1,79 +1,121 @@
 package com.example.zonajuegos.data.local
 
-import com.example.zonajuegos.data.entity.Partida
-import com.example.zonajuegos.data.entity.JuegoCatalogo
-import com.example.zonajuegos.data.entity.Videojuego
 import androidx.room.Dao
 import androidx.room.Delete
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Upsert
+import com.example.zonajuegos.data.entity.JuegoCatalogo
+import com.example.zonajuegos.data.entity.Partida
+import com.example.zonajuegos.data.entity.Videojuego
 import kotlinx.coroutines.flow.Flow
 
 /**
- * Contrato de acceso a los datos. Room genera la implementación SQL durante la
- * compilación; las funciones suspendidas no bloquean la interfaz.
+ * Data Access Object (DAO) para abstraer el acceso a la base de datos Room.
+ *
+ * Proporciona métodos reactivos basados en [Flow] para observaciones continuas
+ * y funciones suspendidas para operaciones de escritura/lectura asíncronas no bloqueantes.
  */
 @Dao
 interface VideojuegoDao {
 
-    /** Emite el catálogo cacheado; la pantalla puede seguir mostrándolo sin red. */
+    // =========================================================================
+    // CONSULTAS Y OPERACIONES DEL CATÁLOGO CACHEADO (FreeToGame)
+    // =========================================================================
+
+    /**
+     * Emite la lista de juegos del catálogo cacheados localmente ordenados por título.
+     * Permite a la interfaz de usuario funcionar en modo offline.
+     */
     @Query("SELECT * FROM catalogo_juegos ORDER BY titulo COLLATE NOCASE")
     fun observarCatalogo(): Flow<List<JuegoCatalogo>>
 
-    /** Busca una ficha cacheada para abrirla aunque la API no responda. */
+    /**
+     * Obtiene una entrada individual del catálogo cacheado por su ID.
+     */
     @Query("SELECT * FROM catalogo_juegos WHERE id = :id LIMIT 1")
     suspend fun obtenerJuegoCatalogo(id: Int): JuegoCatalogo?
 
-    /** Inserta o actualiza las fichas que devuelve una consulta a FreeToGame. */
+    /**
+     * Inserta o actualiza masivamente los registros de juegos descargados de la API.
+     */
     @Upsert
     suspend fun guardarCatalogo(juegos: List<JuegoCatalogo>)
 
-    /** Guarda un detalle actualizado sin borrar la fila local si ya existía. */
+    /**
+     * Inserta o actualiza el detalle de un juego individual del catálogo.
+     */
     @Upsert
     suspend fun guardarJuegoCatalogo(juego: JuegoCatalogo)
 
-    /** Inserta una ficha sin reemplazar otra que ya tenga el mismo identificador. */
+    // =========================================================================
+    // OPERACIONES DE LA BIBLIOTECA PERSONAL (Videojuego)
+    // =========================================================================
+
+    /**
+     * Inserta un nuevo videojuego en la biblioteca personal.
+     */
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insertar(videojuego: Videojuego)
 
-    /** Elimina la ficha seleccionada de la colección. */
+    /**
+     * Elimina un videojuego específico de la biblioteca.
+     */
     @Delete
     suspend fun eliminar(videojuego: Videojuego)
 
-    /** Emite la biblioteca completa y se actualiza automáticamente tras cada cambio. */
+    /**
+     * Emite en tiempo real la lista completa de videojuegos de la biblioteca ordenados por fecha de creación descendente.
+     */
     @Query("SELECT * FROM videojuegos ORDER BY creadoEn DESC, id DESC")
     fun obtenerTodos(): Flow<List<Videojuego>>
 
-    /** Recupera un juego concreto para abrir su ficha detallada. */
+    /**
+     * Busca un videojuego de la biblioteca por su ID primario.
+     */
     @Query("SELECT * FROM videojuegos WHERE id = :id LIMIT 1")
     suspend fun obtenerPorId(id: Int): Videojuego?
 
-    /** Devuelve el último juego añadido para la sección destacada de Inicio. */
+    /**
+     * Recupera el último videojuego añadido a la biblioteca.
+     */
     @Query("SELECT * FROM videojuegos ORDER BY creadoEn DESC, id DESC LIMIT 1")
     suspend fun obtenerUltimo(): Videojuego?
 
-    /** Sesiones con ubicación aproximada para contar partidas en el radio elegido. */
+    /**
+     * Actualiza el estado de progreso de un juego de la biblioteca.
+     */
+    @Query("UPDATE videojuegos SET estado = :estado WHERE id = :id")
+    suspend fun guardarEstado(id: Int, estado: String)
+
+    /**
+     * Actualiza o vincula la URL del tráiler para un juego determinado.
+     */
+    @Query("UPDATE videojuegos SET trailerUrl = :url WHERE id = :id")
+    suspend fun guardarTrailer(id: Int, url: String?)
+
+    // =========================================================================
+    // OPERACIONES DE PARTIDAS E HISTORIAL DE UBICACIÓN
+    // =========================================================================
+
+    /**
+     * Obtiene el listado de partidas guardadas que cuentan con coordenadas de ubicación registradas.
+     */
     @Query("SELECT * FROM partidas WHERE latitud IS NOT NULL AND longitud IS NOT NULL")
     suspend fun obtenerPartidasConUbicacion(): List<Partida>
 
-    /** Añade una sesión a la tabla local de historial. */
+    /**
+     * Inserta un nuevo registro de sesión de juego en la tabla de partidas.
+     */
     @Insert
     suspend fun insertarPartida(partida: Partida)
 
     /**
-     * Suma una sesión de juego y guarda su ubicación aproximada cuando Android
-     * concedió el permiso. Si falta una ubicación nueva, conserva la anterior.
+     * Incrementa el contador de veces jugado de un videojuego y actualiza sus coordenadas
+     * de última ubicación sin sobreescribirlas con valores nulos si no se especifican.
      */
     @Query("UPDATE videojuegos SET vecesJugado = vecesJugado + 1, latitud = COALESCE(:latitud, latitud), longitud = COALESCE(:longitud, longitud) WHERE id = :id")
     suspend fun registrarPartida(id: Int, latitud: Double?, longitud: Double?)
-
-    /** Guarda el estado elegido en la ficha del juego. */
-    @Query("UPDATE videojuegos SET estado = :estado WHERE id = :id")
-    suspend fun guardarEstado(id: Int, estado: String)
-
-    /** Conserva un enlace de tráiler legado cuando ya existía en la colección. */
-    @Query("UPDATE videojuegos SET trailerUrl = :url WHERE id = :id")
-    suspend fun guardarTrailer(id: Int, url: String?)
 }
+

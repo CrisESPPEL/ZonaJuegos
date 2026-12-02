@@ -1,64 +1,276 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- La biblioteca ofrece filtros en vivo y muestra todas las fichas guardadas en Room. -->
+<!-- Pantalla de Colección / Biblioteca de Videojuegos con Stats Bar, Barra de Progreso, Filtros, Borrado y Ordenación -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#F4F5FA"
+    android:background="#12151E"
     android:orientation="vertical"
-    android:padding="18dp">
+    android:padding="16dp">
 
+    <!-- Botón de navegación de retorno -->
     <Button
         android:id="@+id/btnVolverColeccion"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="‹ Inicio" />
+        android:background="@drawable/boton_acerca_de"
+        android:text="‹ Inicio"
+        android:textColor="#F3F4F6" />
 
+    <!-- Encabezado de la sección -->
     <TextView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
+        android:layout_marginTop="8dp"
         android:text="Mi colección"
-        android:textColor="#20233A"
-        android:textSize="28sp"
+        android:textColor="#F3F4F6"
+        android:textSize="26sp"
         android:textStyle="bold" />
+
+    <!-- Barra de Estadísticas Resumidas y Porcentaje de Completado -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginVertical="8dp"
+        android:background="@drawable/fondo_tarjeta"
+        android:orientation="vertical"
+        android:padding="12dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:gravity="center"
+                android:orientation="vertical">
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="TOTAL"
+                    android:textColor="#64748B"
+                    android:textSize="10sp"
+                    android:textStyle="bold" />
+                <TextView
+                    android:id="@+id/tvStatTotal"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="0"
+                    android:textColor="#F3F4F6"
+                    android:textSize="15sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <View
+                android:layout_width="1dp"
+                android:layout_height="match_parent"
+                android:background="#343B4E" />
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:gravity="center"
+                android:orientation="vertical">
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="COMPLETADOS"
+                    android:textColor="#64748B"
+                    android:textSize="10sp"
+                    android:textStyle="bold" />
+                <TextView
+                    android:id="@+id/tvStatCompletados"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="0"
+                    android:textColor="#06B6D4"
+                    android:textSize="15sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <View
+                android:layout_width="1dp"
+                android:layout_height="match_parent"
+                android:background="#343B4E" />
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:gravity="center"
+                android:orientation="vertical">
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="PARTIDAS"
+                    android:textColor="#64748B"
+                    android:textSize="10sp"
+                    android:textStyle="bold" />
+                <TextView
+                    android:id="@+id/tvStatPartidas"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="0"
+                    android:textColor="#A78BFA"
+                    android:textSize="15sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- Barra de Progreso Visual -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <ProgressBar
+                android:id="@+id/pbProgresoColeccion"
+                style="?android:attr/progressBarStyleHorizontal"
+                android:layout_width="0dp"
+                android:layout_height="6dp"
+                android:layout_weight="1"
+                android:max="100"
+                android:progress="0"
+                android:progressTint="#06B6D4" />
+
+            <TextView
+                android:id="@+id/tvStatPorcentaje"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:text="0% completado"
+                android:textColor="#06B6D4"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+    </LinearLayout>
 
     <TextView
         android:id="@+id/tvCantidadJuegos"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginBottom="10dp"
-        android:text="0 juegos"
-        android:textColor="#686D82" />
-
-    <!-- Ambos campos pueden combinarse; una cadena vacía no limita la búsqueda. -->
-    <EditText
-        android:id="@+id/etFiltroGenero"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:hint="Filtrar por género"
-        android:inputType="textCapWords"
-        android:maxLines="1" />
-
-    <EditText
-        android:id="@+id/etFiltroPlataforma"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
         android:layout_marginBottom="8dp"
-        android:hint="Filtrar por plataforma"
-        android:inputType="textCapWords"
-        android:maxLines="1" />
+        android:text="0 juegos mostrados"
+        android:textColor="#94A3B8"
+        android:textSize="12sp" />
 
+    <!-- Buscador principal por Título con botón de borrado rápido y Botón Limpiar -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="6dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <EditText
+            android:id="@+id/etFiltroTitulo"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="6dp"
+            android:layout_weight="1"
+            android:background="@drawable/fondo_tarjeta"
+            android:drawableEnd="@android:drawable/ic_menu_close_clear_cancel"
+            android:drawableTint="#64748B"
+            android:hint="🔍 Buscar por nombre..."
+            android:inputType="textCapWords"
+            android:maxLines="1"
+            android:padding="10dp"
+            android:textColor="#F3F4F6"
+            android:textColorHint="#64748B" />
+
+        <Button
+            android:id="@+id/btnLimpiarFiltros"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:background="@drawable/boton_acerca_de"
+            android:paddingHorizontal="12dp"
+            android:text="Limpiar"
+            android:textColor="#F87171"
+            android:textSize="12sp" />
+    </LinearLayout>
+
+    <!-- Filtros de Género y Plataforma con autocompletado -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="6dp"
+        android:orientation="horizontal">
+
+        <AutoCompleteTextView
+            android:id="@+id/etFiltroGenero"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="4dp"
+            android:layout_weight="1"
+            android:background="@drawable/fondo_tarjeta"
+            android:completionThreshold="1"
+            android:hint="Género"
+            android:inputType="textCapWords"
+            android:maxLines="1"
+            android:padding="10dp"
+            android:textColor="#F3F4F6"
+            android:textColorHint="#64748B" />
+
+        <AutoCompleteTextView
+            android:id="@+id/etFiltroPlataforma"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="4dp"
+            android:layout_weight="1"
+            android:background="@drawable/fondo_tarjeta"
+            android:completionThreshold="1"
+            android:hint="Plataforma"
+            android:inputType="textCapWords"
+            android:maxLines="1"
+            android:padding="10dp"
+            android:textColor="#F3F4F6"
+            android:textColorHint="#64748B" />
+    </LinearLayout>
+
+    <!-- Selectores de Modo lógico y Ordenación -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="10dp"
+        android:orientation="horizontal">
+
+        <Spinner
+            android:id="@+id/spModoFiltro"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="4dp"
+            android:layout_weight="1"
+            android:background="@drawable/fondo_tarjeta"
+            android:padding="8dp" />
+
+        <Spinner
+            android:id="@+id/spOrdenColeccion"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="4dp"
+            android:layout_weight="1"
+            android:background="@drawable/fondo_tarjeta"
+            android:padding="8dp" />
+    </LinearLayout>
+
+    <!-- Indicador de estado vacío si no se encuentran coincidencias -->
     <TextView
         android:id="@+id/tvSinResultados"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:gravity="center"
         android:padding="18dp"
-        android:text="No hay juegos que coincidan con esos filtros."
-        android:textColor="#686D82"
+        android:text="🎮 No hay juegos que coincidan con la búsqueda."
+        android:textColor="#94A3B8"
+        android:textSize="15sp"
         android:visibility="gone" />
 
-    <!-- La altura restante pertenece a la lista; sus tarjetas incluyen la portada. -->
+    <!-- Listado principal de RecyclerView para renderizar la biblioteca -->
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/rvColeccion"
         android:layout_width="match_parent"

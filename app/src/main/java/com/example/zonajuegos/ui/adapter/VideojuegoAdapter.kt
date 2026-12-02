@@ -1,8 +1,5 @@
 package com.example.zonajuegos.ui.adapter
 
-import com.example.zonajuegos.R
-import com.example.zonajuegos.data.entity.Videojuego
-import com.example.zonajuegos.util.ImageLoader
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.view.LayoutInflater
@@ -11,24 +8,36 @@ import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
+import com.example.zonajuegos.R
+import com.example.zonajuegos.data.entity.Videojuego
+import com.example.zonajuegos.util.ImageLoader
 
-/** Lista de tarjetas reutilizable tanto en la biblioteca como en la portada. */
+/**
+ * Adaptador de [RecyclerView] encargada de renderizar las tarjetas de juegos de la biblioteca personal ([Videojuego]).
+ *
+ * Aplica estilos dinámicos como bordes coloreados según la plataforma y emojis según el género del juego.
+ *
+ * @property videojuegos Lista mutable de videojuegos cargados.
+ * @property onItemClick Lambda callback invocada al hacer clic sobre una tarjeta.
+ */
 class VideojuegoAdapter(
     private val videojuegos: MutableList<Videojuego>,
     private val onItemClick: (Videojuego) -> Unit
 ) : RecyclerView.Adapter<VideojuegoAdapter.VideojuegoViewHolder>() {
 
-    /** Mantiene referencias a los controles de una tarjeta para enlazarlos rápido. */
+    /**
+     * ViewHolder que mantiene la referencia a los controles de vista de la tarjeta de un juego.
+     */
     inner class VideojuegoViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
         val contenedor: View = itemView.findViewById(R.id.contenedorTarjeta)
         val tvTitulo: TextView = itemView.findViewById(R.id.tvTituloItem)
         val tvDescripcion: TextView = itemView.findViewById(R.id.tvDescripcionItem)
+        val tvBadgeEstado: TextView = itemView.findViewById(R.id.tvBadgeEstado)
         val tvMeta: TextView = itemView.findViewById(R.id.tvMetaItem)
         val ivPortada: ImageView = itemView.findViewById(R.id.ivPortadaItem)
         val tvIconoGenero: TextView = itemView.findViewById(R.id.tvGeneroIcono)
 
         init {
-            // Se consulta bindingAdapterPosition al tocar para evitar posiciones obsoletas.
             itemView.setOnClickListener {
                 val posicion = bindingAdapterPosition
                 if (posicion != RecyclerView.NO_POSITION) onItemClick(videojuegos[posicion])
@@ -36,22 +45,29 @@ class VideojuegoAdapter(
         }
     }
 
-    /** Infla el diseño XML de una tarjeta, que se comparte entre las pantallas. */
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): VideojuegoViewHolder {
         val vista = LayoutInflater.from(parent.context)
             .inflate(R.layout.item_videojuego, parent, false)
         return VideojuegoViewHolder(vista)
     }
 
-    /** Rellena una ficha, elige una imagen distintiva y aplica el color de plataforma. */
     override fun onBindViewHolder(holder: VideojuegoViewHolder, position: Int) {
         val juego = videojuegos[position]
         holder.tvTitulo.text = juego.titulo
         holder.tvDescripcion.text = "${juego.genero} · ${juego.plataforma}"
+        
+        // Configuración del badge de estado coloreado
+        holder.tvBadgeEstado.text = juego.estado
+        holder.tvBadgeEstado.setTextColor(Color.parseColor(colorParaEstado(juego.estado)))
+
+        // Metadatos con indicador visual de logros (trofeo) y partidas registradas
         holder.tvMeta.text = buildList {
-            add("Estado: ${juego.estado}")
             juego.tiempoCompletar?.takeIf(String::isNotBlank)?.let { add("⏱ $it") }
             if (juego.vecesJugado > 0) add("▶ ${juego.vecesJugado} partidas")
+            if (juego.tieneLogros || (juego.numeroLogros ?: 0) > 0) {
+                val numLogros = juego.numeroLogros?.let { " ($it)" } ?: ""
+                add("🏆 Logros$numLogros")
+            }
         }.joinToString("   ")
         holder.tvMeta.visibility = if (holder.tvMeta.text.isBlank()) View.GONE else View.VISIBLE
 
@@ -67,51 +83,72 @@ class VideojuegoAdapter(
             ImageLoader.load(holder.ivPortada, portada)
         }
 
-        val color = Color.parseColor(colorParaPlataforma(juego.plataforma))
+        val colorBorde = Color.parseColor(colorParaPlataforma(juego.plataforma))
         holder.contenedor.background = GradientDrawable().apply {
-            cornerRadius = 20f
-            setColor(Color.WHITE)
-            setStroke(4, color)
+            cornerRadius = 24f
+            setColor(Color.parseColor("#232836"))
+            setStroke(3, colorBorde)
         }
         holder.contenedor.contentDescription =
             "${juego.titulo}, ${juego.genero}, ${juego.plataforma}. Abrir detalles."
     }
 
-    /** Sustituye el conjunto visible para aplicar filtros sin crear otro adaptador. */
+    override fun getItemCount(): Int = videojuegos.size
+
+    /**
+     * Actualiza la lista interna de elementos y refresca el adaptador.
+     *
+     * @param nuevos Nueva lista filtrada u ordenada de elementos.
+     */
     fun actualizarLista(nuevos: List<Videojuego>) {
         videojuegos.clear()
         videojuegos.addAll(nuevos)
         notifyDataSetChanged()
     }
 
-    /** Devuelve el número de elementos que RecyclerView puede mostrar. */
-    override fun getItemCount(): Int = videojuegos.size
+    /**
+     * Asigna el color de acento para el badge según el estado del videojuego.
+     */
+    private fun colorParaEstado(estado: String): String = when (estado) {
+        "Jugando" -> "#10B981"
+        "Completado" -> "#06B6D4"
+        "Pendiente por jugar" -> "#F59E0B"
+        "Todos los logros conseguidos" -> "#8B5CF6"
+        "Jugado" -> "#3B82F6"
+        else -> "#64748B"
+    }
 
-    /** Asigna un símbolo reconocible a cada género aunque el juego no tenga portada. */
+    /**
+     * Asigna un icono emoji según la categoría o género del videojuego.
+     */
     private fun iconoParaGenero(genero: String): String = when (genero.trim().lowercase()) {
         "aventura", "adventure" -> "🗺️"
         "carreras", "carrera", "racing" -> "🏎️"
-        "rol", "rpg", "role-playing" -> "🛡️"
+        "rol", "rpg", "role-playing", "rol (rpg)" -> "🛡️"
         "deportes", "deporte", "sports" -> "⚽"
-        "acción", "accion", "action", "shooter" -> "⚔️"
+        "acción", "accion", "action", "shooter", "shooter (fps)", "shooter (tps)" -> "⚔️"
         "puzles", "puzzle", "puzzle-platformer" -> "🧩"
         "estrategia", "strategy" -> "♟️"
         "simulación", "simulacion", "simulation" -> "🏙️"
         "sandbox", "mundo abierto", "open world" -> "🌄"
         "plataformas", "platformer" -> "🕹️"
-        "terror", "horror" -> "👻"
+        "terror", "horror", "survival horror" -> "👻"
         else -> "🎮"
     }
 
-    /** Normaliza alias comunes antes de elegir el color del borde de la tarjeta. */
+    /**
+     * Retorna el valor hexadecimal de color asociado al grupo de plataforma.
+     */
     private fun colorParaPlataforma(plataforma: String): String {
         val nombre = plataforma.lowercase()
         return when {
-            "pc" in nombre || "steam" in nombre -> "#777F8A"
-            "playstation" in nombre || "play" in nombre || "ps4" in nombre || "ps5" in nombre -> "#3478F6"
-            "xbox" in nombre -> "#2D9B58"
-            "nintendo" in nombre || "switch" in nombre -> "#D84545"
+            "pc" in nombre || "steam" in nombre || "windows" in nombre || "mac" in nombre || "linux" in nombre -> "#777F8A"
+            "playstation" in nombre || "play" in nombre || "ps" in nombre || "psp" in nombre || "vita" in nombre -> "#3478F6"
+            "xbox" in nombre || "360" in nombre || "series" in nombre -> "#2D9B58"
+            "nintendo" in nombre || "switch" in nombre || "wii" in nombre || "ds" in nombre || "gamecube" in nombre || "n64" in nombre || "snes" in nombre || "nes" in nombre || "game boy" in nombre -> "#E11D48"
             else -> "#8B74C8"
         }
     }
 }
+
+
