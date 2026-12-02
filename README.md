@@ -1,59 +1,92 @@
-ZonaJuegos
+# ZonaJuegos
 
-Aplicación Android para crear y organizar una colección personal de videojuegos. Está desarrollada con Kotlin, layouts XML y Room. Este documento resume cómo evolucionó desde la versión inicial y cómo está organizada.
+ZonaJuegos es una aplicación Android para organizar una colección personal de videojuegos. Combina una biblioteca local persistente, un catálogo en línea de juegos free-to-play y un sistema de cuentas con Firebase.
 
-Evolución del proyecto
+## Funciones
 
-La primera versión era una colección local sencilla: permitía registrar juegos y mostrarlos, con una persistencia de un único juego. Durante el desarrollo se añadieron una pantalla independiente para la biblioteca, fichas detalladas, filtros por género y plataforma, el último juego añadido, estados de progreso, carátulas con cámara o galería, sonidos por plataforma e historial de partidas. He tomado en cuenta las correcciones de la versión anterior del proyecto, para tratar de mejorarlo.
+### Cuentas y perfiles
 
-También se planteó consultar portadas y datos de juegos mediante RAWG. Se cambió esa API por FreeToGame porque RAWG requería una clave de acceso y sus condiciones de uso gratuito no encajaban con el objetivo de usar una API sin clave y completamente gratuita. FreeToGame ofrece acceso público sin autenticación, aunque exige atribuir la fuente; la pantalla «Acerca de» incluye un enlace activo a su [documentación](https://www.freetogame.com/api-doc).
+- Registro e inicio de sesión con correo y contraseña mediante Firebase Authentication.
 
-Con FreeToGame se incorporó un catálogo de juegos free-to-play con filtros, imágenes y fichas. Retrofit realiza las peticiones, Gson transforma el JSON y Room conserva una copia local para poder consultar los datos ya descargados sin conexión. Se añadió Glide para cargar y cachear las imágenes.
+<img width="654" height="194" alt="Captura de pantalla 2026-12-01 210736" src="https://github.com/user-attachments/assets/8246f119-b563-4655-b0a1-76357acfacd0" />
+<img width="965" height="560" alt="Captura de pantalla 2026-12-01 210813" src="https://github.com/user-attachments/assets/0e9b7f23-e12d-4522-8059-1b4bc50d9f48" />
+<img width="956" height="556" alt="Captura de pantalla 2026-12-01 210803" src="https://github.com/user-attachments/assets/c3b2b14b-312b-46e7-9664-c6cc5d0bc225" />
+<img width="958" height="473" alt="Captura de pantalla 2026-12-01 210749" src="https://github.com/user-attachments/assets/7ad8e7f4-5466-49ea-80e0-4697db52707c" />
 
-Funcionamiento
-
-- Alta manual: permite guardar título, género, plataforma, tiempo estimado y si se sabe que tiene logros. La carátula puede fotografiarse o elegirse de la galería.
   
-  <img width="780" height="1321" alt="Captura de pantalla 2026-11-24 200543" src="https://github.com/user-attachments/assets/2bc7ea88-2ede-48d1-920f-48d3bda1afb1" />
+- La sesión se conserva al cerrar y volver a abrir la aplicación.
+- Cada cuenta tiene un perfil en Cloud Firestore, en la colección usuarios y con el uid como ID del documento.
+- El perfil guarda el nombre, el correo y la fecha de registro.
+- Las reglas de Firestore limitan la lectura y escritura del perfil al usuario autenticado correspondiente.
+- La pantalla principal muestra el nombre del perfil y permite cerrar sesión.
+
+<img width="423" height="621" alt="Captura de pantalla 2026-12-02 230037" src="https://github.com/user-attachments/assets/9d279b21-e44e-49a4-b063-8798d075fc36" />
 
 
-  Al hacer una foto se guarda como portada del juego después de incluirlo a la biblioteca
-  
-  <img width="779" height="1316" alt="Captura de pantalla 2026-11-24 200601" src="https://github.com/user-attachments/assets/b81a2ae1-f3b4-4675-87d3-962630bd2dbf" />
-  <img width="771" height="1308" alt="Captura de pantalla 2026-11-24 200643" src="https://github.com/user-attachments/assets/fa8ed4b2-8cb8-48df-bb59-a966a861b97f" />
+### Biblioteca personal
+
+- Añadir juegos manualmente con título, género, plataforma, tiempo estimado y si se han registrado logros.
+- Adjuntar una carátula tomada con la cámara o elegida desde la galería.
+- Consultar el juego añadido más recientemente y abrir su ficha.
+- La colección se guarda en Room en el dispositivo.
+
+<img width="445" height="780" alt="Captura de pantalla 2026-12-02 230119" src="https://github.com/user-attachments/assets/87efb1a7-c4d3-4f9a-927d-fce0787de8d0" />
+<img width="452" height="375" alt="Captura de pantalla 2026-12-02 230131" src="https://github.com/user-attachments/assets/c707c09f-a9eb-4b53-8b29-837a489d4b84" />
 
 
-- Catálogo online: obtiene juegos desde `GET /games`, permite filtrar por plataforma/categoría y abrir el detalle con `GET /game?id=…`. Desde allí se añade el juego a la colección personal.
-  
-  <img width="773" height="1311" alt="Captura de pantalla 2026-11-24 200734" src="https://github.com/user-attachments/assets/8801c349-6346-432d-a809-c0e2b42e779f" />
+
+### Colección y fichas
+
+- Consultar y filtrar los juegos guardados por título, género, plataforma, estado y orden.
+- Ver indicadores de colección, como total de juegos, completados y partidas.
+- Abrir la ficha de cada videojuego para consultar sus datos y cambiar su estado de progreso.
+- Registrar partidas, aumentar el contador de sesiones y, si se concede permiso de ubicación, guardar coordenadas aproximadas.
+
+<img width="452" height="992" alt="Captura de pantalla 2026-12-02 230148" src="https://github.com/user-attachments/assets/7f68ce90-84ab-4bdb-8832-bed6c28bbcb6" />
+
+### Catálogo free-to-play
+
+- Consultar juegos de FreeToGame y filtrar por plataforma o categoría.
+- Abrir fichas con descripción, género, plataforma, desarrollador, editor, fecha de lanzamiento, requisitos y capturas disponibles.
+- Añadir un juego del catálogo a la biblioteca local con su miniatura y enlace.
+- El catálogo y las fichas descargadas se guardan en Room para permitir consultas posteriores sin conexión. Glide carga y cachea las imágenes.
+
+<img width="446" height="994" alt="Captura de pantalla 2026-12-02 230207" src="https://github.com/user-attachments/assets/ea5aff2e-0cb2-4e1c-85ae-a76f646c8266" />
 
 
-- Colección: muestra los juegos guardados en Room, permite filtrar y abrir la ficha para cambiar su estado o registrar una partida.
-  
-  <img width="781" height="1319" alt="Captura de pantalla 2026-11-24 200752" src="https://github.com/user-attachments/assets/401db5b6-7260-4d08-bca9-b56c2393d0b9" />
+FreeToGame solo proporciona títulos free-to-play. Los tiempos para completar y la información de logros se introducen manualmente cuando se conocen; la aplicación no los inventa.
+
+### Recomendación por zona
+
+Al pedir una recomendación, la aplicación puede solicitar permiso de ubicación aproximada. Usa las partidas guardadas localmente para buscar juegos asociados a sesiones cercanas; si no hay una ubicación disponible o no hay partidas cercanas, utiliza la colección como alternativa. Las coordenadas y el historial de partidas permanecen en Room en el dispositivo.
+
+<img width="451" height="570" alt="Captura de pantalla 2026-12-02 230229" src="https://github.com/user-attachments/assets/2f81499b-9d34-44de-8953-e55fc6386360" />
 
 
-- Recomendación por zona: al solicitarla, pide permiso de ubicación aproximada, intenta obtener una ubicación reciente o una nueva y muestra las coordenadas aproximadas. Si no hay ubicación o partidas cercanas, recomienda al azar un juego de la colección. La ubicación y las partidas se quedan en el dispositivo.
-- Modo sin conexión: la biblioteca siempre es local. El catálogo y sus detalles se pueden consultar offline cuando ya se habían guardado en Room; Glide mantiene su propia caché de imágenes.
+### Otras pantallas
 
-FreeToGame solo cubre su catálogo de títulos free-to-play; no es una base universal. No proporciona tiempo para completar, número de logros ni tráileres. Esos valores no se inventan: el tiempo y la presencia de logros pueden anotarse manualmente, y el enlace del catálogo abre la ficha del juego, no un tráiler.
+- **Acerca de:** información del proyecto y atribución a FreeToGame.
+- **Detalle del catálogo:** permite añadir el título a la biblioteca o abrir su página web.
+- **Detalle de la biblioteca:** permite revisar el progreso y las partidas del juego.
 
-Arquitectura y estructura
+## Cómo se relacionan las funciones
 
-El flujo principal separa presentación, lógica y datos: Activity → ViewModel → Repository → Room o API. Las Activities gestionan las vistas y la navegación; los ViewModels mantienen el estado de pantalla; los repositorios coordinan las fuentes; el DAO ejecuta las consultas Room y Retrofit accede al servicio remoto. Las operaciones suspendidas evitan bloquear la interfaz.
+1. Login comprueba la sesión de Firebase. Una sesión existente lleva directamente a la aplicación; si no hay sesión, se muestra el formulario.
+2. Registro crea la cuenta en Authentication y después guarda su perfil en Firestore usando el uid. Solo tras completar ambos pasos abre la pantalla principal.
+3. MainActivity es el punto de entrada a las funciones de la app. Consulta el perfil para mostrar el saludo y conecta con Room, la cámara, la colección, el catálogo, las recomendaciones y Acerca de.
+4. La biblioteca personal y las partidas usan Room. El catálogo remoto se descarga desde FreeToGame, se convierte a entidades locales y se guarda también en Room.
+5. Cuando se añade un juego del catálogo a la biblioteca, se crea una entrada de biblioteca independiente. Así el catálogo en caché y la colección personal no son la misma lista.
+6. Las partidas registradas enlazan con un juego mediante su ID local. La ubicación solo se solicita cuando se necesita para una recomendación o para registrar una sesión con coordenadas.
+7. Cerrar sesión elimina la sesión de Firebase y vuelve a Login sin permitir regresar a la pantalla autenticada con el botón Atrás.
 
-El código Kotlin vive en `app/src/main/java/com/example/zonajuegos/`:
+## Arquitectura
 
-- `data/entity/`: entidades Room `Videojuego`, `Partida` y `JuegoCatalogo`.
-- `data/local/`: `VideojuegoDAO` y `VideojuegoDatabase`, con migraciones hasta la versión 5.
-- `data/remote/`: DTO, contrato Retrofit y cliente de FreeToGame.
-- `data/repository/`: acceso local/remoto, conversión de modelos y política de caché.
-- `ui/`: pantallas de alta, colección, catálogo, detalles, recomendación y acerca de; ViewModels asociados.
-- `ui/adapter/`: filas reutilizables para la colección y el catálogo.
-- `util/`: carga de imágenes con Glide.
-- `app/src/main/res/layout/`: interfaces y tarjetas XML.
+El flujo de datos principal es:
 
-Ejecutar
+- Pantallas y Activities → ViewModels → Repositories → Room o FreeToGame API.
+- Retrofit realiza las peticiones HTTP y Gson convierte las respuestas JSON.
+- Room almacena la biblioteca, las partidas y una copia local del catálogo.
+- Glide carga y cachea portadas e imágenes.
+- Firebase Authentication gestiona cuentas y sesiones; Cloud Firestore almacena únicamente el perfil de cada usuario.
 
-Abre el proyecto en Android Studio, sincroniza Gradle y ejecuta la configuración `app` en un emulador o dispositivo. El catálogo necesita Internet para la primera descarga.
-
+La biblioteca Room es local al dispositivo y, en esta versión, no está separada por uid. Por eso las cuentas usadas en un mismo dispositivo comparten esa biblioteca local. El perfil de Firestore sí está aislado por las reglas de seguridad.
