@@ -1,11 +1,16 @@
 package com.example.zonajuegos.data.remote
 
+import android.content.Context
 import com.google.gson.annotations.SerializedName
+import okhttp3.Cache
+import okhttp3.OkHttpClient
 import retrofit2.Response
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
 import retrofit2.http.GET
 import retrofit2.http.Query
+import java.io.File
+import java.util.concurrent.TimeUnit
 
 /**
  * Data Transfer Object (DTO) que mapea los atributos JSON recibidos de la API FreeToGame.
@@ -68,20 +73,58 @@ interface FreeToGameService {
 }
 
 /**
- * Singleton que gestiona la instancia del cliente Retrofit para la API de FreeToGame.
+ * Singleton que gestiona la instancia optimizada del cliente Retrofit con OkHttp HTTP Cache e interceptor de User-Agent.
  */
 object FreeToGameClient {
     private const val BASE_URL = "https://www.freetogame.com/api/"
 
-    /**
-     * Instancia perezosa (`lazy`) del servicio [FreeToGameService] configurada con conversor Gson.
-     */
-    val service: FreeToGameService by lazy {
-        Retrofit.Builder()
-            .baseUrl(BASE_URL)
-            .addConverterFactory(GsonConverterFactory.create())
-            .build()
-            .create(FreeToGameService::class.java)
-    }
-}
+    @Volatile
+    private var instance: FreeToGameService? = null
 
+    /**
+     * Obtiene la instancia Singleton del servicio [FreeToGameService], configurando un cliente [OkHttpClient]
+     * con User-Agent de navegador y caché HTTP de 10 MB.
+     */
+    fun getService(context: Context): FreeToGameService = instance ?: synchronized(this) {
+        instance ?: run {
+            val cacheSize = 10 * 1024 * 1024L // 10 MB de caché HTTP
+            val okHttpClient = OkHttpClient.Builder()
+                .cache(Cache(File(context.applicationContext.cacheDir, "freetogame_http_cache"), cacheSize))
+                .addInterceptor { chain ->
+                    val request = chain.request().newBuilder()
+                        .header("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36")
+                        .build()
+                    chain.proceed(request)
+                }
+                .connectTimeout(12, TimeUnit.SECONDS)
+                .readTimeout(12, TimeUnit.SECONDS)
+                .build()
+
+            Retrofit.Builder()
+                .baseUrl(BASE_URL)
+                .client(okHttpClient)
+                .addConverterFactory(GsonConverterFactory.create())
+                .build()
+                .create(FreeToGameService::class.java)
+        }.also { instance = it }
+    }
+
+    /** Respaldo estático con User-Agent para retrocompatibilidad sin contexto. */
+    val service: FreeToGameService
+        get() = instance ?: run {
+            val okHttpClient = OkHttpClient.Builder()
+                .addInterceptor { chain ->
+                    val request = chain.request().newBuilder()
+                        .header("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36")
+                        .build()
+                    chain.proceed(request)
+                }
+                .build()
+            Retrofit.Builder()
+                .baseUrl(BASE_URL)
+                .client(okHttpClient)
+                .addConverterFactory(GsonConverterFactory.create())
+                .build()
+                .create(FreeToGameService::class.java).also { instance = it }
+        }
+}

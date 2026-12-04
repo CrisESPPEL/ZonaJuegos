@@ -8,49 +8,39 @@ import android.view.MotionEvent
 import android.view.View
 import android.widget.AdapterView
 import android.widget.ArrayAdapter
-import android.widget.AutoCompleteTextView
-import android.widget.Button
 import android.widget.EditText
-import android.widget.ProgressBar
-import android.widget.Spinner
-import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.LinearLayoutManager
-import androidx.recyclerview.widget.RecyclerView
 import com.example.zonajuegos.R
 import com.example.zonajuegos.data.entity.Videojuego
 import com.example.zonajuegos.data.repository.BibliotecaDependencies
+import com.example.zonajuegos.databinding.ActivityColeccionBinding
 import com.example.zonajuegos.ui.adapter.VideojuegoAdapter
+import com.example.zonajuegos.util.EdgeToEdgeHelper
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * Pantalla de exploración y búsqueda avanzada dentro de la colección personal de videojuegos.
  *
- * Ofrece filtrado dinámico en tiempo real por título, género y plataforma con barra de progreso,
- * botón de borrado rápido, modo lógico (Y/O) y ordenación configurable sobre los datos de Room.
+ * Incorpora ViewBinding, filtrado reactivo desacoplado en segundo plano ([Dispatchers.Default]) con debounce anti-rebote,
+ * cálculo asíncrono de estadísticas de la Stats Bar y adaptador [VideojuegoAdapter] con [DiffUtil].
  */
 class ColeccionActivity : AppCompatActivity() {
 
+    private lateinit var binding: ActivityColeccionBinding
     private lateinit var bibliotecaViewModel: BibliotecaViewModel
     private lateinit var adaptador: VideojuegoAdapter
-    private lateinit var filtroTitulo: EditText
-    private lateinit var filtroGenero: AutoCompleteTextView
-    private lateinit var filtroPlataforma: AutoCompleteTextView
-    private lateinit var selectorModoFiltro: Spinner
-    private lateinit var selectorOrden: Spinner
-    private lateinit var cantidad: TextView
-    private lateinit var sinResultados: TextView
-    private lateinit var tvStatTotal: TextView
-    private lateinit var tvStatCompletados: TextView
-    private lateinit var tvStatPartidas: TextView
-    private lateinit var pbProgresoColeccion: ProgressBar
-    private lateinit var tvStatPorcentaje: TextView
-    private lateinit var btnLimpiarFiltros: Button
+
     private val todosLosJuegos = mutableListOf<Videojuego>()
+    private var busquedaJob: Job? = null
 
     companion object {
         private val GENEROS = listOf(
@@ -77,7 +67,9 @@ class ColeccionActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContentView(R.layout.activity_coleccion)
+        binding = ActivityColeccionBinding.inflate(layoutInflater)
+        setContentView(binding.root)
+        EdgeToEdgeHelper.applyInsets(binding.root)
 
         initViewModel()
         initViews()
@@ -94,45 +86,31 @@ class ColeccionActivity : AppCompatActivity() {
     }
 
     private fun initViews() {
-        filtroTitulo = findViewById(R.id.etFiltroTitulo)
-        filtroGenero = findViewById(R.id.etFiltroGenero)
-        filtroPlataforma = findViewById(R.id.etFiltroPlataforma)
-        selectorModoFiltro = findViewById(R.id.spModoFiltro)
-        selectorOrden = findViewById(R.id.spOrdenColeccion)
-        cantidad = findViewById(R.id.tvCantidadJuegos)
-        sinResultados = findViewById(R.id.tvSinResultados)
-        tvStatTotal = findViewById(R.id.tvStatTotal)
-        tvStatCompletados = findViewById(R.id.tvStatCompletados)
-        tvStatPartidas = findViewById(R.id.tvStatPartidas)
-        pbProgresoColeccion = findViewById(R.id.pbProgresoColeccion)
-        tvStatPorcentaje = findViewById(R.id.tvStatPorcentaje)
-        btnLimpiarFiltros = findViewById(R.id.btnLimpiarFiltros)
+        // Configurar adaptadores de autocompletado para géneros y plataformas
+        binding.etFiltroGenero.setAdapter(ArrayAdapter(this, android.R.layout.simple_dropdown_item_1line, GENEROS))
+        binding.etFiltroGenero.threshold = 1
+        binding.etFiltroPlataforma.setAdapter(ArrayAdapter(this, android.R.layout.simple_dropdown_item_1line, PLATAFORMAS))
+        binding.etFiltroPlataforma.threshold = 1
 
-        // Configurar adaptadores de autocompletado para géneros y plataformas con threshold = 1
-        filtroGenero.setAdapter(ArrayAdapter(this, android.R.layout.simple_dropdown_item_1line, GENEROS))
-        filtroGenero.threshold = 1
-        filtroPlataforma.setAdapter(ArrayAdapter(this, android.R.layout.simple_dropdown_item_1line, PLATAFORMAS))
-        filtroPlataforma.threshold = 1
-
-        // Spinner para el modo de combinación de filtros (Cumple alguno vs Cumple ambos)
+        // Spinner para modo de combinación de filtros (Cumple alguno vs Cumple ambos)
         val modosFiltro = listOf(
             "Modo: Cumple alguno (O)",
             "Modo: Cumple ambos (Y)"
         )
-        selectorModoFiltro.adapter = ArrayAdapter(
+        binding.spModoFiltro.adapter = ArrayAdapter(
             this,
             android.R.layout.simple_spinner_dropdown_item,
             modosFiltro
         )
 
-        // Opciones de ordenación para el Spinner de la colección
+        // Opciones de ordenación para el Spinner
         val opcionesOrden = listOf(
             "Orden: Más recientes",
             "Orden: Nombre (A - Z)",
             "Orden: Nombre (Z - A)",
             "Orden: Más jugados"
         )
-        selectorOrden.adapter = ArrayAdapter(
+        binding.spOrdenColeccion.adapter = ArrayAdapter(
             this,
             android.R.layout.simple_spinner_dropdown_item,
             opcionesOrden
@@ -140,34 +118,35 @@ class ColeccionActivity : AppCompatActivity() {
     }
 
     private fun setupRecyclerView() {
-        adaptador = VideojuegoAdapter(mutableListOf()) { juego ->
+        adaptador = VideojuegoAdapter { juego ->
             val intent = Intent(this, DetalleVideojuegoActivity::class.java)
                 .putExtra(DetalleVideojuegoActivity.EXTRA_VIDEOJUEGO_ID, juego.id)
             startActivity(intent)
         }
-        findViewById<RecyclerView>(R.id.rvColeccion).apply {
+        binding.rvColeccion.apply {
             layoutManager = LinearLayoutManager(this@ColeccionActivity)
             adapter = adaptador
         }
     }
 
     private fun setupListeners() {
-        findViewById<Button>(R.id.btnVolverColeccion).setOnClickListener { finish() }
-        instalarFiltro(filtroTitulo)
-        instalarFiltro(filtroGenero)
-        instalarFiltro(filtroPlataforma)
+        binding.btnVolverColeccion.setOnClickListener { finish() }
+        instalarFiltro(binding.etFiltroTitulo)
+        instalarFiltro(binding.etFiltroGenero)
+        instalarFiltro(binding.etFiltroPlataforma)
 
-        // Botón de borrado rápido (X) dentro del campo de título (Mejora 5)
-        filtroTitulo.setOnTouchListener { v, event ->
+        // Botón de borrado rápido (X) en título
+        binding.etFiltroTitulo.setOnTouchListener { v, event ->
             if (event.action == MotionEvent.ACTION_UP) {
-                val drawableEnd = filtroTitulo.compoundDrawablesRelative[2]
-                    ?: filtroTitulo.compoundDrawables[2]
+                val drawableEnd = binding.etFiltroTitulo.compoundDrawablesRelative[2]
+                    ?: binding.etFiltroTitulo.compoundDrawables[2]
                 if (drawableEnd != null) {
-                    val clickAreaStart = filtroTitulo.width - filtroTitulo.paddingEnd - drawableEnd.intrinsicWidth
+                    val clickAreaStart = binding.etFiltroTitulo.width - binding.etFiltroTitulo.paddingEnd - drawableEnd.intrinsicWidth
                     if (event.x >= clickAreaStart) {
                         v.performClick()
-                        filtroTitulo.text.clear()
-                        filtroTitulo.clearFocus()
+                        binding.etFiltroTitulo.text.clear()
+                        binding.etFiltroTitulo.clearFocus()
+                        solicitarFiltrado(inmediato = true)
                         return@setOnTouchListener true
                     }
                 }
@@ -175,26 +154,26 @@ class ColeccionActivity : AppCompatActivity() {
             false
         }
 
-        btnLimpiarFiltros.setOnClickListener {
-            filtroTitulo.text.clear()
-            filtroGenero.text.clear()
-            filtroPlataforma.text.clear()
-            selectorModoFiltro.setSelection(0)
-            selectorOrden.setSelection(0)
-            aplicarFiltros()
+        binding.btnLimpiarFiltros.setOnClickListener {
+            binding.etFiltroTitulo.text.clear()
+            binding.etFiltroGenero.text.clear()
+            binding.etFiltroPlataforma.text.clear()
+            binding.spModoFiltro.setSelection(0)
+            binding.spOrdenColeccion.setSelection(0)
+            solicitarFiltrado(inmediato = true)
         }
 
-        selectorModoFiltro.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+        binding.spModoFiltro.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
             override fun onNothingSelected(parent: AdapterView<*>?) = Unit
             override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
-                aplicarFiltros()
+                solicitarFiltrado(inmediato = true)
             }
         }
 
-        selectorOrden.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+        binding.spOrdenColeccion.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
             override fun onNothingSelected(parent: AdapterView<*>?) = Unit
             override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
-                aplicarFiltros()
+                solicitarFiltrado(inmediato = true)
             }
         }
     }
@@ -206,89 +185,105 @@ class ColeccionActivity : AppCompatActivity() {
                     todosLosJuegos.clear()
                     todosLosJuegos.addAll(juegos)
                     actualizarStatsBar()
-                    aplicarFiltros()
+                    solicitarFiltrado(inmediato = true)
                 }
             }
         }
     }
 
     /**
-     * Actualiza los contadores de la Stats Bar y la barra de porcentaje de completado (Mejora 1).
+     * Actualiza los contadores de la Stats Bar y la barra de porcentaje de completado en segundo plano.
      */
     private fun actualizarStatsBar() {
-        val total = todosLosJuegos.size
-        val completados = todosLosJuegos.count { it.estado == "Completado" || it.estado == "Todos los logros conseguidos" }
-        val partidas = todosLosJuegos.sumOf { it.vecesJugado }
-        tvStatTotal.text = total.toString()
-        tvStatCompletados.text = completados.toString()
-        tvStatPartidas.text = partidas.toString()
+        val juegosCopia = ArrayList(todosLosJuegos)
+        lifecycleScope.launch(Dispatchers.Default) {
+            val total = juegosCopia.size
+            val completados = juegosCopia.count { it.estado == "Completado" || it.estado == "Todos los logros conseguidos" }
+            val partidas = juegosCopia.sumOf { it.vecesJugado }
+            val porcentaje = if (total > 0) (completados * 100) / total else 0
 
-        val porcentaje = if (total > 0) (completados * 100) / total else 0
-        pbProgresoColeccion.progress = porcentaje
-        tvStatPorcentaje.text = "$porcentaje% completado"
+            withContext(Dispatchers.Main) {
+                binding.tvStatTotal.text = total.toString()
+                binding.tvStatCompletados.text = completados.toString()
+                binding.tvStatPartidas.text = partidas.toString()
+                binding.pbProgresoColeccion.progress = porcentaje
+                binding.tvStatPorcentaje.text = getString(R.string.porcentaje_completado, porcentaje)
+            }
+        }
     }
 
     private fun instalarFiltro(campo: EditText) {
         campo.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
-            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = aplicarFiltros()
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = solicitarFiltrado(inmediato = false)
             override fun afterTextChanged(s: Editable?) = Unit
         })
     }
 
     /**
-     * Aplica los filtros combinados por título, género y plataforma según el modo lógico seleccionado (Cumple alguno vs Cumple ambos),
-     * y posteriormente ordena los resultados.
+     * Solicita el filtrado ejecutando un debounce de 200 ms para evitar procesamiento excesivo en el hilo principal mientras el usuario teclea.
      */
-    private fun aplicarFiltros() {
-        val titulo = filtroTitulo.text.toString().trim()
-        val genero = filtroGenero.text.toString().trim()
-        val plataformaFiltro = filtroPlataforma.text.toString().trim()
-
-        val hayFiltroTitulo = titulo.isNotBlank()
-        val hayFiltroGenero = genero.isNotBlank()
-        val hayFiltroPlataforma = plataformaFiltro.isNotBlank()
-
-        if (!hayFiltroTitulo && !hayFiltroGenero && !hayFiltroPlataforma) {
-            val listaOrdenada = ordenarLista(todosLosJuegos)
-            adaptador.actualizarLista(listaOrdenada)
-            cantidad.text = "${todosLosJuegos.size} juegos"
-            sinResultados.visibility = View.GONE
-            return
+    private fun solicitarFiltrado(inmediato: Boolean) {
+        busquedaJob?.cancel()
+        busquedaJob = lifecycleScope.launch {
+            if (!inmediato) delay(200L)
+            ejecutarFiltradoEnSegundoPlano()
         }
-
-        val cumpleAmbos = selectorModoFiltro.selectedItemPosition == 1
-
-        val coincidencias = todosLosJuegos.filter { juego ->
-            val coincideTitulo = !hayFiltroTitulo || juego.titulo.contains(titulo, ignoreCase = true)
-            val grupoJuego = obtenerGrupoPlataforma(juego.plataforma)
-
-            val coincideGenero = !hayFiltroGenero || coincideConFiltro(genero, juego.genero)
-            val coincidePlataforma = !hayFiltroPlataforma || coincideConFiltro(plataformaFiltro, juego.plataforma, grupoJuego)
-
-            if (cumpleAmbos) {
-                // Cumple ambos (AND): deben cumplirse todas las condiciones de los filtros activos rellenados
-                val checks = mutableListOf<Boolean>()
-                if (hayFiltroTitulo) checks.add(coincideTitulo)
-                if (hayFiltroGenero) checks.add(coincideGenero)
-                if (hayFiltroPlataforma) checks.add(coincidePlataforma)
-                checks.all { it }
-            } else {
-                // Cumple alguno (OR): basta con que se cumpla al menos una de las condiciones activas rellenadas
-                (hayFiltroTitulo && coincideTitulo) ||
-                (hayFiltroGenero && coincideGenero) ||
-                (hayFiltroPlataforma && coincidePlataforma)
-            }
-        }
-
-        val listaOrdenada = ordenarLista(coincidencias)
-        adaptador.actualizarLista(listaOrdenada)
-        cantidad.text = "${listaOrdenada.size} de ${todosLosJuegos.size} juegos"
-        sinResultados.visibility = if (listaOrdenada.isEmpty()) View.VISIBLE else View.GONE
     }
 
-    private fun ordenarLista(lista: List<Videojuego>): List<Videojuego> {
-        return when (selectorOrden.selectedItemPosition) {
+    /**
+     * Aplica los filtros combinados evaluando las condiciones en [Dispatchers.Default] para no bloquear la interfaz de usuario.
+     */
+    private suspend fun ejecutarFiltradoEnSegundoPlano() {
+        val titulo = binding.etFiltroTitulo.text.toString().trim()
+        val genero = binding.etFiltroGenero.text.toString().trim()
+        val plataformaFiltro = binding.etFiltroPlataforma.text.toString().trim()
+        val modoIndex = binding.spModoFiltro.selectedItemPosition
+        val ordenIndex = binding.spOrdenColeccion.selectedItemPosition
+        val listaBase = ArrayList(todosLosJuegos)
+
+        val (listaResultado, totalOriginal) = withContext(Dispatchers.Default) {
+            val hayFiltroTitulo = titulo.isNotBlank()
+            val hayFiltroGenero = genero.isNotBlank()
+            val hayFiltroPlataforma = plataformaFiltro.isNotBlank()
+
+            val ordenadas = if (!hayFiltroTitulo && !hayFiltroGenero && !hayFiltroPlataforma) {
+                ordenarLista(listaBase, ordenIndex)
+            } else {
+                val cumpleAmbos = modoIndex == 1
+                val coincidencias = listaBase.filter { juego ->
+                    val coincideTitulo = !hayFiltroTitulo || juego.titulo.contains(titulo, ignoreCase = true)
+                    val grupoJuego = if (hayFiltroPlataforma) obtenerGrupoPlataforma(juego.plataforma) else ""
+
+                    val coincideGenero = !hayFiltroGenero || coincideConFiltro(genero, juego.genero)
+                    val coincidePlataforma = !hayFiltroPlataforma || coincideConFiltro(plataformaFiltro, juego.plataforma, grupoJuego)
+
+                    if (cumpleAmbos) {
+                        (!hayFiltroTitulo || coincideTitulo) &&
+                        (!hayFiltroGenero || coincideGenero) &&
+                        (!hayFiltroPlataforma || coincidePlataforma)
+                    } else {
+                        (hayFiltroTitulo && coincideTitulo) ||
+                        (hayFiltroGenero && coincideGenero) ||
+                        (hayFiltroPlataforma && coincidePlataforma)
+                    }
+                }
+                ordenarLista(coincidencias, ordenIndex)
+            }
+            Pair(ordenadas, listaBase.size)
+        }
+
+        adaptador.actualizarLista(listaResultado)
+        if (titulo.isBlank() && genero.isBlank() && plataformaFiltro.isBlank()) {
+            binding.tvCantidadJuegos.text = getString(R.string.cantidad_juegos, totalOriginal)
+        } else {
+            binding.tvCantidadJuegos.text = getString(R.string.cantidad_juegos_filtrados, listaResultado.size, totalOriginal)
+        }
+        binding.tvSinResultados.visibility = if (listaResultado.isEmpty()) View.VISIBLE else View.GONE
+    }
+
+    private fun ordenarLista(lista: List<Videojuego>, opcion: Int): List<Videojuego> {
+        return when (opcion) {
             1 -> lista.sortedBy { it.titulo.lowercase() }
             2 -> lista.sortedByDescending { it.titulo.lowercase() }
             3 -> lista.sortedByDescending { it.vecesJugado }
@@ -296,15 +291,10 @@ class ColeccionActivity : AppCompatActivity() {
         }
     }
 
-    /**
-     * Evalúa si un texto de consulta coincide con el valor evaluado, permitiendo operadores lógicos
-     * de unión ("y", "&") y alternancia ("o", "/", ",").
-     */
     private fun coincideConFiltro(query: String, targetText: String, grupoPlataforma: String = ""): Boolean {
         val textoLimpio = query.trim()
         if (textoLimpio.isBlank()) return true
 
-        // Comprobar operador OR (" o ", " O ", "/", ",")
         val separadoresOr = listOf(" o ", " O ", "/", ",")
         for (sep in separadoresOr) {
             if (textoLimpio.contains(sep)) {
@@ -319,7 +309,6 @@ class ColeccionActivity : AppCompatActivity() {
             }
         }
 
-        // Comprobar operador AND (" y ", " Y ", "&")
         val separadoresAnd = listOf(" y ", " Y ", "&")
         for (sep in separadoresAnd) {
             if (textoLimpio.contains(sep)) {
@@ -334,7 +323,6 @@ class ColeccionActivity : AppCompatActivity() {
             }
         }
 
-        // Búsqueda simple por subcadena
         return targetText.contains(textoLimpio, ignoreCase = true) ||
                grupoPlataforma.contains(textoLimpio, ignoreCase = true)
     }

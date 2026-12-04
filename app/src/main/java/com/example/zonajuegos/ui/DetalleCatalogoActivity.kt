@@ -1,7 +1,6 @@
 package com.example.zonajuegos.ui
 
 import android.content.Intent
-import android.net.Uri
 import android.os.Bundle
 import android.view.View
 import android.widget.Button
@@ -18,6 +17,8 @@ import com.example.zonajuegos.R
 import com.example.zonajuegos.data.repository.CatalogoDependencies
 import com.example.zonajuegos.util.ImageLoader
 import kotlinx.coroutines.launch
+
+import androidx.core.net.toUri
 
 /**
  * Pantalla que muestra el detalle completo de un juego del catálogo remoto FreeToGame.
@@ -55,8 +56,7 @@ class DetalleCatalogoActivity : AppCompatActivity() {
      */
     private fun initViewModel() {
         val repository = CatalogoDependencies.repository(applicationContext)
-        viewModel = ViewModelProvider(this, CatalogoViewModel.Factory(repository))
-            .get(CatalogoViewModel::class.java)
+        viewModel = ViewModelProvider(this, CatalogoViewModel.Factory(repository))[CatalogoViewModel::class.java]
     }
 
     /**
@@ -96,18 +96,16 @@ class DetalleCatalogoActivity : AppCompatActivity() {
         val juego = estado.juego ?: return
         findViewById<ImageView>(R.id.ivDetalleCatalogo).let { ImageLoader.load(it, juego.miniaturaUrl) }
         findViewById<TextView>(R.id.tvTituloDetalleCatalogo).text = juego.titulo
-        findViewById<TextView>(R.id.tvGeneroDetalleCatalogo).text = "Género: ${juego.genero.ifBlank { "Sin indicar" }}"
-        findViewById<TextView>(R.id.tvPlataformaDetalleCatalogo).text = "Plataforma: ${juego.plataforma.ifBlank { "Sin indicar" }}"
+        findViewById<TextView>(R.id.tvGeneroDetalleCatalogo).text = getString(R.string.genero_formato, juego.genero.ifBlank { getString(R.string.sin_indicar) })
+        findViewById<TextView>(R.id.tvPlataformaDetalleCatalogo).text = getString(R.string.plataforma_formato, juego.plataforma.ifBlank { getString(R.string.sin_indicar) })
         findViewById<TextView>(R.id.tvDescripcionDetalleCatalogo).text =
             juego.descripcion.ifBlank { juego.resumen.ifBlank { "FreeToGame no ofrece una descripción para este juego." } }
-        findViewById<TextView>(R.id.tvDesarrolladorDetalleCatalogo).text =
-            "Desarrollador: ${juego.desarrollador.ifBlank { "Sin indicar" }}"
-        findViewById<TextView>(R.id.tvLanzamientoDetalleCatalogo).text =
-            "Lanzamiento: ${juego.fechaLanzamiento.ifBlank { "Sin indicar" }}"
+        findViewById<TextView>(R.id.tvDesarrolladorDetalleCatalogo).text = getString(R.string.desarrollador_formato, juego.desarrollador.ifBlank { getString(R.string.sin_indicar) })
+        findViewById<TextView>(R.id.tvLanzamientoDetalleCatalogo).text = getString(R.string.lanzamiento_formato, juego.fechaLanzamiento.ifBlank { getString(R.string.sin_indicar) })
 
         findViewById<Button>(R.id.btnFichaFreeToGame).setOnClickListener {
             try {
-                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(juego.urlJuego)))
+                startActivity(Intent(Intent.ACTION_VIEW, juego.urlJuego.toUri()))
             } catch (_: Exception) {
                 Toast.makeText(this, "No se pudo abrir la página del juego.", Toast.LENGTH_SHORT).show()
             }

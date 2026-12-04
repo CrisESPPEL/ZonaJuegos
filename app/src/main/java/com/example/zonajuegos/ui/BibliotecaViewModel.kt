@@ -25,6 +25,7 @@ class BibliotecaViewModel(private val repository: BibliotecaRepository) : ViewMo
     suspend fun guardarEstado(id: Int, estado: String) = repository.guardarEstado(id, estado)
     suspend fun guardarTrailer(id: Int, url: String?) = repository.guardarTrailer(id, url)
     suspend fun partidasConUbicacion() = repository.partidasConUbicacion()
+    suspend fun partidasConUbicacionDto() = repository.partidasConUbicacionDto()
     suspend fun registrarPartida(id: Int, latitud: Double?, longitud: Double?) =
         repository.registrarPartida(id, latitud, longitud)
 

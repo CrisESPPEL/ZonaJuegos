@@ -2,6 +2,7 @@ package com.example.zonajuegos.data.repository
 
 import android.content.Context
 import com.example.zonajuegos.data.entity.Partida
+import com.example.zonajuegos.data.entity.PartidaUbicacionDto
 import com.example.zonajuegos.data.entity.Videojuego
 import com.example.zonajuegos.data.local.VideojuegoDao
 import com.example.zonajuegos.data.local.VideojuegoDatabase
@@ -57,6 +58,11 @@ class BibliotecaRepository(private val dao: VideojuegoDao) {
         dao.obtenerPartidasConUbicacion(currentUserId)
     }
 
+    /** Obtiene únicamente las coordenadas e identificadores de juego mediante una proyección DTO liviana. */
+    suspend fun partidasConUbicacionDto(): List<PartidaUbicacionDto> = withContext(Dispatchers.IO) {
+        dao.obtenerPartidasConUbicacionDto(currentUserId)
+    }
+
     /**
      * Registra el incremento de partida de un juego y persiste una nueva entrada en el historial de partidas
      * si se disponen de coordenadas geográficas válidas.
@@ -73,10 +79,15 @@ class BibliotecaRepository(private val dao: VideojuegoDao) {
  * Proveedor de dependencias para crear instancias del repositorio [BibliotecaRepository].
  */
 object BibliotecaDependencies {
+    @Volatile
+    private var instance: BibliotecaRepository? = null
+
     /**
-     * Genera una instancia de [BibliotecaRepository] utilizando la base de datos Room del contexto proporcionado.
+     * Retorna una instancia Singleton de [BibliotecaRepository].
      */
-    fun repository(context: Context) = BibliotecaRepository(
-        VideojuegoDatabase.getDatabase(context).videojuegoDao()
-    )
+    fun repository(context: Context): BibliotecaRepository = instance ?: synchronized(this) {
+        instance ?: BibliotecaRepository(
+            VideojuegoDatabase.getDatabase(context).videojuegoDao()
+        ).also { instance = it }
+    }
 }

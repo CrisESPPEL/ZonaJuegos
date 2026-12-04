@@ -1,13 +1,9 @@
 package com.example.zonajuegos.ui
 
 import android.content.Intent
-import android.media.AudioManager
-import android.media.ToneGenerator
 import android.net.Uri
 import android.os.Bundle
 import android.os.Environment
-import android.os.Handler
-import android.os.Looper
 import android.view.View
 import android.widget.ArrayAdapter
 import android.widget.AutoCompleteTextView
@@ -30,6 +26,7 @@ import com.example.zonajuegos.R
 import com.example.zonajuegos.data.entity.Videojuego
 import com.example.zonajuegos.data.repository.BibliotecaDependencies
 import com.example.zonajuegos.util.ImageLoader
+import com.example.zonajuegos.util.TonePlayer
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.launch
@@ -144,7 +141,7 @@ class MainActivity : AppCompatActivity() {
      */
     private fun cargarSaludo(uid: String, correo: String?) {
         val tvSaludo = findViewById<TextView>(R.id.tvSaludoUsuario)
-        tvSaludo.text = "Hola, ${correo ?: "jugador"}"
+        tvSaludo.text = getString(R.string.hola_usuario, correo ?: "jugador")
 
         FirebaseFirestore.getInstance()
             .collection("usuarios")
@@ -156,7 +153,7 @@ class MainActivity : AppCompatActivity() {
                         ?.takeIf { it.isNotBlank() }
                         ?: "jugador"
 
-                    tvSaludo.text = "Hola, $nombre"
+                    tvSaludo.text = getString(R.string.hola_usuario, nombre)
                 } else {
                     Toast.makeText(
                         this,
@@ -342,7 +339,7 @@ class MainActivity : AppCompatActivity() {
                 )
 
                 bibliotecaViewModel.insertar(juego)
-                reproducirSonido(normalizarPlataforma(plataformaIngresada))
+                TonePlayer.reproducirSonido(normalizarPlataforma(plataformaIngresada))
                 limpiarFormulario()
                 Toast.makeText(
                     this@MainActivity,
@@ -432,31 +429,6 @@ class MainActivity : AppCompatActivity() {
     private fun abrirDetalle(id: Int) {
         startActivity(Intent(this, DetalleVideojuegoActivity::class.java)
             .putExtra(DetalleVideojuegoActivity.EXTRA_VIDEOJUEGO_ID, id))
-    }
-
-    /**
-     * Emite secuencias de audio utilizando [ToneGenerator] adaptadas a la plataforma introducida.
-     */
-    private fun reproducirSonido(plataforma: String) {
-        val tonos = when {
-            "pc" in plataforma.lowercase() -> listOf(ToneGenerator.TONE_PROP_ACK)
-            "play" in plataforma.lowercase() -> listOf(ToneGenerator.TONE_PROP_BEEP, ToneGenerator.TONE_PROP_ACK)
-            "xbox" in plataforma.lowercase() -> listOf(ToneGenerator.TONE_PROP_NACK)
-            "nintendo" in plataforma.lowercase() || "switch" in plataforma.lowercase() ->
-                listOf(ToneGenerator.TONE_PROP_BEEP2, ToneGenerator.TONE_PROP_BEEP)
-            else -> listOf(ToneGenerator.TONE_PROP_BEEP)
-        }
-        val generador = ToneGenerator(AudioManager.STREAM_NOTIFICATION, 70)
-        val handler = Handler(Looper.getMainLooper())
-        fun siguiente(indice: Int) {
-            if (indice >= tonos.size) {
-                generador.release()
-            } else {
-                generador.startTone(tonos[indice], 120)
-                handler.postDelayed({ siguiente(indice + 1) }, 160)
-            }
-        }
-        siguiente(0)
     }
 
     /**

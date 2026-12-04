@@ -5,7 +5,6 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.location.Location
 import android.location.LocationManager
-import android.net.Uri
 import android.os.Bundle
 import android.view.View
 import android.widget.AdapterView
@@ -18,6 +17,7 @@ import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import androidx.core.net.toUri
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import com.example.zonajuegos.R
@@ -112,8 +112,8 @@ class DetalleVideojuegoActivity : AppCompatActivity() {
 
         juego = cargado
         findViewById<TextView>(R.id.tvDetalleTitulo).text = cargado.titulo
-        findViewById<TextView>(R.id.tvDetalleGenero).text = "Género: ${cargado.genero}"
-        findViewById<TextView>(R.id.tvDetallePlataforma).text = "Plataforma: ${cargado.plataforma}"
+        findViewById<TextView>(R.id.tvDetalleGenero).text = getString(R.string.genero_formato, cargado.genero)
+        findViewById<TextView>(R.id.tvDetallePlataforma).text = getString(R.string.plataforma_formato, cargado.plataforma)
         findViewById<TextView>(R.id.tvDetalleTiempo).text = cargado.tiempoCompletar?.let {
             "Tiempo para completar: $it"
         } ?: "Tiempo para completar: sin indicar"
@@ -288,7 +288,7 @@ class DetalleVideojuegoActivity : AppCompatActivity() {
             return
         }
         try {
-            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+            startActivity(Intent(Intent.ACTION_VIEW, url.toUri()))
         } catch (_: Exception) {
             Toast.makeText(this, "No hay una aplicación para abrir este enlace.", Toast.LENGTH_SHORT).show()
         }

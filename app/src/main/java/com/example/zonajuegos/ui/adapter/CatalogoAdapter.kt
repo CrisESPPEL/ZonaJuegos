@@ -5,21 +5,33 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.TextView
+import androidx.recyclerview.widget.DiffUtil
+import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import com.example.zonajuegos.R
 import com.example.zonajuegos.data.entity.JuegoCatalogo
 import com.example.zonajuegos.util.ImageLoader
 
 /**
- * Adaptador de [RecyclerView] para renderizar elementos de la lista del catálogo online ([JuegoCatalogo]).
+ * Adaptador de [RecyclerView] optimizado para renderizar elementos del catálogo online ([JuegoCatalogo]).
+ *
+ * Utiliza [ListAdapter] y [DiffUtil] para actualizaciones granulares y reactivas.
  *
  * @property alSeleccionar Callback invocada al hacer clic sobre un elemento del catálogo.
  */
 class CatalogoAdapter(
     private val alSeleccionar: (JuegoCatalogo) -> Unit
-) : RecyclerView.Adapter<CatalogoAdapter.JuegoViewHolder>() {
+) : ListAdapter<JuegoCatalogo, CatalogoAdapter.JuegoViewHolder>(CatalogoDiffCallback()) {
 
-    private val juegos = mutableListOf<JuegoCatalogo>()
+    private class CatalogoDiffCallback : DiffUtil.ItemCallback<JuegoCatalogo>() {
+        override fun areItemsTheSame(oldItem: JuegoCatalogo, newItem: JuegoCatalogo): Boolean {
+            return oldItem.id == newItem.id
+        }
+
+        override fun areContentsTheSame(oldItem: JuegoCatalogo, newItem: JuegoCatalogo): Boolean {
+            return oldItem == newItem
+        }
+    }
 
     /**
      * ViewHolder que mantiene la referencia a los controles de vista de cada ítem del catálogo.
@@ -49,20 +61,15 @@ class CatalogoAdapter(
     }
 
     override fun onBindViewHolder(holder: JuegoViewHolder, position: Int) {
-        holder.enlazar(juegos[position])
+        holder.enlazar(getItem(position))
     }
 
-    override fun getItemCount(): Int = juegos.size
-
     /**
-     * Reemplaza los elementos actuales de la lista por los proporcionados y notifica el cambio.
+     * Reemplaza los elementos actuales de la lista utilizando [DiffUtil].
      *
      * @param nuevaLista Nueva lista de elementos del catálogo a desplegar.
      */
     fun mostrar(nuevaLista: List<JuegoCatalogo>) {
-        juegos.clear()
-        juegos.addAll(nuevaLista)
-        notifyDataSetChanged()
+        submitList(nuevaLista)
     }
 }
-

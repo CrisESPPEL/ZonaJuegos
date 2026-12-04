@@ -8,6 +8,7 @@ import androidx.room.Query
 import androidx.room.Upsert
 import com.example.zonajuegos.data.entity.JuegoCatalogo
 import com.example.zonajuegos.data.entity.Partida
+import com.example.zonajuegos.data.entity.PartidaUbicacionDto
 import com.example.zonajuegos.data.entity.Videojuego
 import kotlinx.coroutines.flow.Flow
 
@@ -78,10 +79,10 @@ interface VideojuegoDao {
     suspend fun obtenerPorId(id: Int): Videojuego?
 
     /**
-     * Recupera el último videojuego añadido a la biblioteca.
+     * Recupera el último videojuego añadido a la biblioteca del usuario actual.
      */
-    @Query("SELECT * FROM videojuegos ORDER BY creadoEn DESC, id DESC LIMIT 1")
-    suspend fun obtenerUltimo(): Videojuego?
+    @Query("SELECT * FROM videojuegos WHERE userId = :userId ORDER BY creadoEn DESC, id DESC LIMIT 1")
+    suspend fun obtenerUltimo(userId: String): Videojuego?
 
     /**
      * Actualiza el estado de progreso de un juego de la biblioteca.
@@ -104,6 +105,12 @@ interface VideojuegoDao {
      */
     @Query("SELECT partidas.* FROM partidas INNER JOIN videojuegos ON partidas.videojuegoId = videojuegos.id WHERE videojuegos.userId = :userId AND partidas.latitud IS NOT NULL AND partidas.longitud IS NOT NULL")
     suspend fun obtenerPartidasConUbicacion(userId: String): List<Partida>
+
+    /**
+     * Proyección liviana que recupera únicamente los IDs de juego y coordenadas para optimizar consultas de geolocalización.
+     */
+    @Query("SELECT partidas.videojuegoId, partidas.latitud, partidas.longitud FROM partidas INNER JOIN videojuegos ON partidas.videojuegoId = videojuegos.id WHERE videojuegos.userId = :userId AND partidas.latitud IS NOT NULL AND partidas.longitud IS NOT NULL")
+    suspend fun obtenerPartidasConUbicacionDto(userId: String): List<PartidaUbicacionDto>
 
     /**
      * Inserta un nuevo registro de sesión de juego en la tabla de partidas.

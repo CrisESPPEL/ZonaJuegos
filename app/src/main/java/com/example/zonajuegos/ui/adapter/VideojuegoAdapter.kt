@@ -1,29 +1,43 @@
 package com.example.zonajuegos.ui.adapter
 
-import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.TextView
+import androidx.core.graphics.toColorInt
+import androidx.recyclerview.widget.DiffUtil
+import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import com.example.zonajuegos.R
 import com.example.zonajuegos.data.entity.Videojuego
 import com.example.zonajuegos.util.ImageLoader
 
 /**
- * Adaptador de [RecyclerView] encargada de renderizar las tarjetas de juegos de la biblioteca personal ([Videojuego]).
+ * Adaptador optimizado de [RecyclerView] encargada de renderizar las tarjetas de juegos de la biblioteca personal ([Videojuego]).
  *
- * Aplica estilos dinámicos como bordes coloreados según la plataforma y emojis según el género del juego.
+ * Utiliza [ListAdapter] y [DiffUtil] para realizar actualizaciones incrementales eficientes en la interfaz de usuario,
+ * evitando parpadeos de imagen y recálculos globales de layout.
  *
- * @property videojuegos Lista mutable de videojuegos cargados.
  * @property onItemClick Lambda callback invocada al hacer clic sobre una tarjeta.
  */
 class VideojuegoAdapter(
-    private val videojuegos: MutableList<Videojuego>,
     private val onItemClick: (Videojuego) -> Unit
-) : RecyclerView.Adapter<VideojuegoAdapter.VideojuegoViewHolder>() {
+) : ListAdapter<Videojuego, VideojuegoAdapter.VideojuegoViewHolder>(VideojuegoDiffCallback()) {
+
+    /**
+     * Callback de [DiffUtil] para comparar elementos y contenidos entre actualizaciones.
+     */
+    private class VideojuegoDiffCallback : DiffUtil.ItemCallback<Videojuego>() {
+        override fun areItemsTheSame(oldItem: Videojuego, newItem: Videojuego): Boolean {
+            return oldItem.id == newItem.id
+        }
+
+        override fun areContentsTheSame(oldItem: Videojuego, newItem: Videojuego): Boolean {
+            return oldItem == newItem
+        }
+    }
 
     /**
      * ViewHolder que mantiene la referencia a los controles de vista de la tarjeta de un juego.
@@ -40,7 +54,7 @@ class VideojuegoAdapter(
         init {
             itemView.setOnClickListener {
                 val posicion = bindingAdapterPosition
-                if (posicion != RecyclerView.NO_POSITION) onItemClick(videojuegos[posicion])
+                if (posicion != RecyclerView.NO_POSITION) onItemClick(getItem(posicion))
             }
         }
     }
@@ -52,13 +66,13 @@ class VideojuegoAdapter(
     }
 
     override fun onBindViewHolder(holder: VideojuegoViewHolder, position: Int) {
-        val juego = videojuegos[position]
+        val juego = getItem(position)
         holder.tvTitulo.text = juego.titulo
         holder.tvDescripcion.text = "${juego.genero} · ${juego.plataforma}"
-        
+
         // Configuración del badge de estado coloreado
         holder.tvBadgeEstado.text = juego.estado
-        holder.tvBadgeEstado.setTextColor(Color.parseColor(colorParaEstado(juego.estado)))
+        holder.tvBadgeEstado.setTextColor(colorParaEstado(juego.estado).toColorInt())
 
         // Metadatos con indicador visual de logros (trofeo) y partidas registradas
         holder.tvMeta.text = buildList {
@@ -83,27 +97,23 @@ class VideojuegoAdapter(
             ImageLoader.load(holder.ivPortada, portada)
         }
 
-        val colorBorde = Color.parseColor(colorParaPlataforma(juego.plataforma))
+        val colorBorde = colorParaPlataforma(juego.plataforma).toColorInt()
         holder.contenedor.background = GradientDrawable().apply {
             cornerRadius = 24f
-            setColor(Color.parseColor("#232836"))
+            setColor("#232836".toColorInt())
             setStroke(3, colorBorde)
         }
         holder.contenedor.contentDescription =
             "${juego.titulo}, ${juego.genero}, ${juego.plataforma}. Abrir detalles."
     }
 
-    override fun getItemCount(): Int = videojuegos.size
-
     /**
-     * Actualiza la lista interna de elementos y refresca el adaptador.
+     * Actualiza la lista interna de elementos mediante [DiffUtil].
      *
      * @param nuevos Nueva lista filtrada u ordenada de elementos.
      */
     fun actualizarLista(nuevos: List<Videojuego>) {
-        videojuegos.clear()
-        videojuegos.addAll(nuevos)
-        notifyDataSetChanged()
+        submitList(nuevos)
     }
 
     /**
@@ -150,5 +160,3 @@ class VideojuegoAdapter(
         }
     }
 }
-
-

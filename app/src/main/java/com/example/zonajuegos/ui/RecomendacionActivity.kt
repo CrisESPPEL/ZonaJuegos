@@ -119,7 +119,7 @@ class RecomendacionActivity : AppCompatActivity() {
                     "Ubicación aproximada: ${"%.3f".format(it.latitude)}, ${"%.3f".format(it.longitude)}"
                 } ?: "Ubicación no disponible; se recomendará un juego al azar."
 
-                val partidas = bibliotecaViewModel.partidasConUbicacion()
+                val partidas = bibliotecaViewModel.partidasConUbicacionDto()
                 val partidasPorJuegoCerca = if (ubicacionActual != null) {
                     partidas.filter { partida ->
                         distanciaEnMetros(
@@ -203,11 +203,12 @@ class RecomendacionActivity : AppCompatActivity() {
     }
 
     /**
-     * Calcula la distancia métrica entre dos puntos geográficos.
+     * Calcula la distancia métrica entre dos puntos geográficos sin realizar asignaciones de memoria adicionales.
      */
     private fun distanciaEnMetros(lat1: Double, lon1: Double, lat2: Double, lon2: Double): Float {
-        val desde = Location("juego").apply { latitude = lat1; longitude = lon1 }
-        return desde.distanceTo(Location("actual").apply { latitude = lat2; longitude = lon2 })
+        val resultado = FloatArray(1)
+        Location.distanceBetween(lat1, lon1, lat2, lon2, resultado)
+        return resultado[0]
     }
 }
 

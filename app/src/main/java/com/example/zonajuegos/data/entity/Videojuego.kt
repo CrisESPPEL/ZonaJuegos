@@ -2,6 +2,7 @@ package com.example.zonajuegos.data.entity
 
 import androidx.room.ColumnInfo
 import androidx.room.Entity
+import androidx.room.Index
 import androidx.room.PrimaryKey
 
 /**
@@ -28,7 +29,7 @@ import androidx.room.PrimaryKey
  * @property latitud Coordenada de latitud de la última partida guardada.
  * @property longitud Coordenada de longitud de la última partida guardada.
  */
-@Entity(tableName = "videojuegos")
+@Entity(tableName = "videojuegos", indices = [Index("userId")])
 data class Videojuego(
     @PrimaryKey(autoGenerate = true)
     val id: Int = 0,

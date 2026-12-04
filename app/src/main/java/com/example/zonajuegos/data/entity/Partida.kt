@@ -39,3 +39,12 @@ data class Partida(
     val fecha: Long = System.currentTimeMillis()
 )
 
+/**
+ * DTO liviano para proyecciones de Room que contienen únicamente campos geográficos.
+ */
+data class PartidaUbicacionDto(
+    val videojuegoId: Int,
+    val latitud: Double,
+    val longitud: Double
+)
+

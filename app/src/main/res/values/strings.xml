@@ -2,4 +2,13 @@
 <!-- Cadenas de texto globales y recursos de localización -->
 <resources>
     <string name="app_name">ZonaJuegos</string>
+    <string name="porcentaje_completado">%1$d%% completado</string>
+    <string name="cantidad_juegos">%1$d juegos</string>
+    <string name="cantidad_juegos_filtrados">%1$d de %2$d juegos</string>
+    <string name="genero_formato">Género: %1$s</string>
+    <string name="plataforma_formato">Plataforma: %1$s</string>
+    <string name="desarrollador_formato">Desarrollador: %1$s</string>
+    <string name="lanzamiento_formato">Lanzamiento: %1$s</string>
+    <string name="hola_usuario">Hola, %1$s</string>
+    <string name="sin_indicar">Sin indicar</string>
 </resources>

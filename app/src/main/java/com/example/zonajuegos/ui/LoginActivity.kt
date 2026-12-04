@@ -10,10 +10,13 @@ import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import androidx.lifecycle.lifecycleScope
 import com.example.zonajuegos.R
 import com.google.firebase.FirebaseNetworkException
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseAuthException
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.tasks.await
 
 /**
  * Pantalla de autenticación de usuarios mediante Firebase Authentication.
@@ -68,7 +71,7 @@ class LoginActivity : AppCompatActivity() {
     }
 
     /**
-     * Valida el formulario de entrada e inicia la autenticación asíncrona con Firebase.
+     * Valida el formulario de entrada e inicia la autenticación asíncrona no bloqueante con Corrutinas y Firebase.
      */
     private fun iniciarSesion() {
         val correo = etCorreo.text.toString().trim()
@@ -94,18 +97,19 @@ class LoginActivity : AppCompatActivity() {
 
         mostrarCarga(true)
 
-        auth.signInWithEmailAndPassword(correo, contrasena)
-            .addOnSuccessListener(this) {
+        lifecycleScope.launch {
+            try {
+                auth.signInWithEmailAndPassword(correo, contrasena).await()
                 abrirPantallaPrincipal()
-            }
-            .addOnFailureListener(this) { error ->
+            } catch (error: Exception) {
                 mostrarCarga(false)
                 Toast.makeText(
-                    this,
+                    this@LoginActivity,
                     mensajeErrorLogin(error),
                     Toast.LENGTH_LONG
                 ).show()
             }
+        }
     }
 
     /**

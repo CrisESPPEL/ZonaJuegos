@@ -19,7 +19,7 @@ import com.example.zonajuegos.data.entity.Videojuego
  */
 @Database(
     entities = [Videojuego::class, Partida::class, JuegoCatalogo::class],
-    version = 6,
+    version = 7,
     exportSchema = false
 )
 abstract class VideojuegoDatabase : RoomDatabase() {
@@ -121,6 +121,15 @@ abstract class VideojuegoDatabase : RoomDatabase() {
         }
 
         /**
+         * Migración Versión 6 a 7: Indexa la columna `userId` en `videojuegos` para optimizar consultas Room.
+         */
+        private val MIGRATION_6_7 = object : Migration(6, 7) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_videojuegos_userId ON videojuegos(userId)")
+            }
+        }
+
+        /**
          * Retorna la instancia activa Singleton de la base de datos de la aplicación.
          *
          * @param context Contexto de la aplicación para construir la base de datos en almacenamiento interno.
@@ -132,7 +141,7 @@ abstract class VideojuegoDatabase : RoomDatabase() {
                 VideojuegoDatabase::class.java,
                 "zonajuegos_database"
             )
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
                 .build()
                 .also { INSTANCE = it }
         }

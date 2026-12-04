@@ -47,8 +47,7 @@ class CatalogoActivity : AppCompatActivity() {
      */
     private fun initViewModel() {
         val repository = CatalogoDependencies.repository(applicationContext)
-        viewModel = ViewModelProvider(this, CatalogoViewModel.Factory(repository))
-            .get(CatalogoViewModel::class.java)
+        viewModel = ViewModelProvider(this, CatalogoViewModel.Factory(repository))[CatalogoViewModel::class.java]
     }
 
     /**

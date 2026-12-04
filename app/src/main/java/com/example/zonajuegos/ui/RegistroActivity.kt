@@ -10,6 +10,7 @@ import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import androidx.lifecycle.lifecycleScope
 import com.example.zonajuegos.R
 import com.google.firebase.FirebaseNetworkException
 import com.google.firebase.auth.FirebaseAuth
@@ -17,6 +18,8 @@ import com.google.firebase.auth.FirebaseAuthException
 import com.google.firebase.auth.FirebaseAuthUserCollisionException
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.tasks.await
 
 /**
  * Pantalla de registro de nuevos usuarios en Firebase Authentication y creación de perfil en Firestore.
@@ -87,7 +90,7 @@ class RegistroActivity : AppCompatActivity() {
     }
 
     /**
-     * Valida la información del formulario e inicia la creación del usuario en Firebase Auth.
+     * Valida la información del formulario e inicia la creación del usuario con Corrutinas y Firebase Auth.
      */
     private fun crearCuenta() {
         val nombre = etNombre.text.toString().trim()
@@ -133,18 +136,19 @@ class RegistroActivity : AppCompatActivity() {
 
         mostrarCarga(true)
 
-        auth.createUserWithEmailAndPassword(correo, contrasena)
-            .addOnSuccessListener(this) { resultado ->
+        lifecycleScope.launch {
+            try {
+                val resultado = auth.createUserWithEmailAndPassword(correo, contrasena).await()
                 val usuario = resultado.user
 
                 if (usuario == null) {
                     mostrarCarga(false)
                     Toast.makeText(
-                        this,
+                        this@RegistroActivity,
                         "Se creó la cuenta, pero no se pudo obtener su uid.",
                         Toast.LENGTH_LONG
                     ).show()
-                    return@addOnSuccessListener
+                    return@launch
                 }
 
                 uidPendiente = usuario.uid
@@ -154,44 +158,50 @@ class RegistroActivity : AppCompatActivity() {
                     "fechaRegistro" to FieldValue.serverTimestamp()
                 )
 
-                guardarPerfil()
-            }
-            .addOnFailureListener(this) { error ->
+                guardarPerfilCorrutina()
+            } catch (error: Exception) {
                 mostrarCarga(false)
                 Toast.makeText(
-                    this,
+                    this@RegistroActivity,
                     mensajeErrorRegistro(error),
                     Toast.LENGTH_LONG
                 ).show()
             }
+        }
     }
 
     /**
      * Persiste los datos del perfil del usuario en la colección `usuarios` de Cloud Firestore.
      */
     private fun guardarPerfil() {
+        lifecycleScope.launch {
+            guardarPerfilCorrutina()
+        }
+    }
+
+    private suspend fun guardarPerfilCorrutina() {
         val uid = uidPendiente ?: return
         val perfil = perfilPendiente ?: return
 
         mostrarCarga(true)
 
-        firestore.collection("usuarios")
-            .document(uid)
-            .set(perfil)
-            .addOnSuccessListener(this) {
-                abrirPantallaPrincipal()
-            }
-            .addOnFailureListener(this) {
-                mostrarCarga(false)
-                btnCrearCuenta.text = "Reintentar guardar perfil"
+        try {
+            firestore.collection("usuarios")
+                .document(uid)
+                .set(perfil)
+                .await()
+            abrirPantallaPrincipal()
+        } catch (_: Exception) {
+            mostrarCarga(false)
+            btnCrearCuenta.text = "Reintentar guardar perfil"
 
-                Toast.makeText(
-                    this,
-                    "La cuenta se creó, pero no se pudo guardar el perfil. " +
-                            "Comprueba Internet y pulsa Reintentar.",
-                    Toast.LENGTH_LONG
-                ).show()
-            }
+            Toast.makeText(
+                this,
+                "La cuenta se creó, pero no se pudo guardar el perfil. " +
+                        "Comprueba Internet y pulsa Reintentar.",
+                Toast.LENGTH_LONG
+            ).show()
+        }
     }
 
     /**

@@ -13,6 +13,8 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.util.Locale
 
+import kotlinx.coroutines.Dispatchers
+
 /**
  * Encapsula el estado de la interfaz de usuario para el listado del catálogo de juegos.
  *
@@ -79,14 +81,16 @@ class CatalogoViewModel(private val repository: CatalogoRepository) : ViewModel(
     }
 
     /**
-     * Filtra la lista en memoria según los parámetros de búsqueda activos y actualiza el [StateFlow].
+     * Filtra la lista en memoria en segundo plano ([Dispatchers.Default]) y actualiza el [StateFlow].
      */
     private fun publicarCoincidencias() {
-        val coincidencias = juegosGuardados.filter { juego ->
-            coincidePlataforma(juego.plataforma) &&
-                (categoria.isBlank() || juego.genero.contains(categoria, ignoreCase = true))
+        viewModelScope.launch(Dispatchers.Default) {
+            val coincidencias = juegosGuardados.filter { juego ->
+                coincidePlataforma(juego.plataforma) &&
+                    (categoria.isBlank() || juego.genero.contains(categoria, ignoreCase = true))
+            }
+            _catalogo.update { it.copy(juegos = coincidencias) }
         }
-        _catalogo.update { it.copy(juegos = coincidencias) }
     }
 
     /**
