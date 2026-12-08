@@ -16,28 +16,27 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.ZonaJuegos">
-        <activity android:name=".ui.ColeccionActivity" android:exported="false" />
-        <activity android:name=".ui.CatalogoActivity" android:exported="false" />
-        <activity android:name=".ui.DetalleCatalogoActivity" android:exported="false" />
-        <activity android:name=".ui.AgregarJuegoActivity" android:exported="false" />
-        <activity android:name=".ui.PerfilActivity" android:exported="false" />
-        <!-- El GPS solo se consulta al pedir una recomendación en esta pantalla. -->
-        <activity android:name=".ui.RecomendacionActivity" android:exported="false" />
+
+        <!-- Actividades secundarias de detalle -->
+        <activity
+            android:name=".ui.DetalleCatalogoActivity"
+            android:exported="false" />
 
         <activity
             android:name=".ui.DetalleVideojuegoActivity"
             android:exported="false" />
 
+        <!-- Actividad contenedora principal (Single-Activity Architecture con Fragmentos) -->
         <activity
             android:name=".ui.MainActivity"
             android:exported="true">
-
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-
         </activity>
+
+        <!-- Actividades de Autenticación -->
         <activity
             android:name=".ui.LoginActivity"
             android:exported="true">
@@ -51,7 +50,7 @@
             android:name=".ui.RegistroActivity"
             android:exported="false" />
 
-        <!-- Comparte con la cámara una ruta privada donde guardar la foto tomada. -->
+        <!-- Proveedor de archivos para la cámara (FileProvider) -->
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"

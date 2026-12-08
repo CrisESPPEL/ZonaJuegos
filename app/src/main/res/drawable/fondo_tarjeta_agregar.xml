@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Fondo redondeado con tono índigo oscuro y borde índigo para la tarjeta de Añadir Juego -->
+<ripple xmlns:android="http://schemas.android.com/apk/res/android"
+    android:color="#818CF8">
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="#1E203C" />
+            <corners android:radius="16dp" />
+            <stroke
+                android:width="1.5dp"
+                android:color="#818CF8" />
+        </shape>
+    </item>
+</ripple>

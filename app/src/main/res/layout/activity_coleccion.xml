@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Pantalla de Colección / Biblioteca de Videojuegos con Stats Bar, Barra de Progreso, Filtros, Borrado, Ordenación y Barra de Navegación Inferior -->
+<!-- Pantalla de Colección / Biblioteca de Videojuegos con Tarjeta de ESTADÍSTICAS ultra clara y explicativa -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -26,18 +26,33 @@
         android:textSize="26sp"
         android:textStyle="bold" />
 
-    <!-- Barra de Estadísticas Resumidas y Porcentaje de Completado -->
+    <!-- Tarjeta Principal de ESTADÍSTICAS CLARAS (Paleta Verde Esmeralda) -->
     <LinearLayout
+        android:id="@+id/cardEstadisticas"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginVertical="8dp"
-        android:background="@drawable/fondo_tarjeta"
+        android:layout_marginVertical="10dp"
+        android:background="@drawable/fondo_tarjeta_estadisticas_verde"
+        android:elevation="4dp"
         android:orientation="vertical"
-        android:padding="12dp">
+        android:padding="16dp">
 
+        <!-- Encabezado de la tarjeta -->
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="12dp"
+            android:text="📊 RESUMEN DE TU BIBLIOTECA"
+            android:textColor="#34D399"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+
+        <!-- 1. Bloque de Números Principales (3 Columnas explicadas) -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:background="#0F201A"
+            android:padding="10dp"
             android:orientation="horizontal">
 
             <LinearLayout
@@ -46,27 +61,26 @@
                 android:layout_weight="1"
                 android:gravity="center"
                 android:orientation="vertical">
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="TOTAL"
-                    android:textColor="#64748B"
-                    android:textSize="10sp"
-                    android:textStyle="bold" />
                 <TextView
                     android:id="@+id/tvStatTotal"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="0"
                     android:textColor="#F3F4F6"
-                    android:textSize="15sp"
+                    android:textSize="20sp"
                     android:textStyle="bold" />
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Juegos totales"
+                    android:textColor="#94A3B8"
+                    android:textSize="11sp" />
             </LinearLayout>
 
             <View
                 android:layout_width="1dp"
                 android:layout_height="match_parent"
-                android:background="#343B4E" />
+                android:background="#2DD4BF" />
 
             <LinearLayout
                 android:layout_width="0dp"
@@ -74,27 +88,26 @@
                 android:layout_weight="1"
                 android:gravity="center"
                 android:orientation="vertical">
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="COMPLETADOS"
-                    android:textColor="#64748B"
-                    android:textSize="10sp"
-                    android:textStyle="bold" />
                 <TextView
                     android:id="@+id/tvStatCompletados"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="0"
-                    android:textColor="#06B6D4"
-                    android:textSize="15sp"
+                    android:textColor="#34D399"
+                    android:textSize="20sp"
                     android:textStyle="bold" />
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Terminados"
+                    android:textColor="#94A3B8"
+                    android:textSize="11sp" />
             </LinearLayout>
 
             <View
                 android:layout_width="1dp"
                 android:layout_height="match_parent"
-                android:background="#343B4E" />
+                android:background="#2DD4BF" />
 
             <LinearLayout
                 android:layout_width="0dp"
@@ -103,51 +116,127 @@
                 android:gravity="center"
                 android:orientation="vertical">
                 <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="PARTIDAS"
-                    android:textColor="#64748B"
-                    android:textSize="10sp"
-                    android:textStyle="bold" />
-                <TextView
                     android:id="@+id/tvStatPartidas"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="0"
-                    android:textColor="#A78BFA"
-                    android:textSize="15sp"
+                    android:textColor="#6EE7B7"
+                    android:textSize="20sp"
                     android:textStyle="bold" />
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Sesiones"
+                    android:textColor="#94A3B8"
+                    android:textSize="11sp" />
             </LinearLayout>
         </LinearLayout>
 
-        <!-- Barra de Progreso Visual -->
+        <!-- 2. Barra de Progreso y Porcentaje Explicado -->
+        <ProgressBar
+            android:id="@+id/pbProgresoColeccion"
+            style="?android:attr/progressBarStyleHorizontal"
+            android:layout_width="match_parent"
+            android:layout_height="8dp"
+            android:layout_marginTop="12dp"
+            android:max="100"
+            android:progress="0"
+            android:progressTint="#34D399" />
+
+        <TextView
+            android:id="@+id/tvStatPorcentaje"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="0% completado (0 de 0 juegos)"
+            android:textColor="#34D399"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:layout_marginVertical="10dp"
+            android:background="#2DD4BF" />
+
+        <!-- 3. Vitrina de Trofeos -->
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="🏆 VITRINA DE LOGROS"
+            android:textColor="#A7F3D0"
+            android:textSize="11sp"
+            android:textStyle="bold" />
+
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
-            android:gravity="center_vertical"
+            android:layout_marginTop="6dp"
             android:orientation="horizontal">
 
-            <ProgressBar
-                android:id="@+id/pbProgresoColeccion"
-                style="?android:attr/progressBarStyleHorizontal"
+            <TextView
+                android:id="@+id/tvInsignia1"
                 android:layout_width="0dp"
-                android:layout_height="6dp"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="4dp"
                 android:layout_weight="1"
-                android:max="100"
-                android:progress="0"
-                android:progressTint="#06B6D4" />
+                android:background="#1B382D"
+                android:gravity="center"
+                android:padding="6dp"
+                android:text="🥉 Novato\n🔒 Bloqueado"
+                android:textColor="#64748B"
+                android:textSize="11sp"
+                android:textStyle="bold" />
 
             <TextView
-                android:id="@+id/tvStatPorcentaje"
-                android:layout_width="wrap_content"
+                android:id="@+id/tvInsignia2"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="8dp"
-                android:text="0% completado"
-                android:textColor="#06B6D4"
+                android:layout_marginHorizontal="2dp"
+                android:layout_weight="1"
+                android:background="#1B382D"
+                android:gravity="center"
+                android:padding="6dp"
+                android:text="🥈 Jugador\n🔒 (5+ juegos)"
+                android:textColor="#64748B"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvInsignia3"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="4dp"
+                android:layout_weight="1"
+                android:background="#1B382D"
+                android:gravity="center"
+                android:padding="6dp"
+                android:text="🏆 Leyenda\n🔒 (10+ juegos)"
+                android:textColor="#64748B"
                 android:textSize="11sp"
                 android:textStyle="bold" />
         </LinearLayout>
+
+        <!-- 4. Resumen de Objetivos Gamer -->
+        <TextView
+            android:id="@+id/tvObjetivoGamer"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:text="🎯 Siguiente Meta: Añade tu primer juego"
+            android:textColor="#F3F4F6"
+            android:textSize="12sp" />
+
+        <!-- 5. Barra de Distribución por Plataformas -->
+        <TextView
+            android:id="@+id/tvDistribucionPlataformas"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="🕹️ Plataformas: Sin juegos registrados"
+            android:textColor="#94A3B8"
+            android:textSize="12sp" />
+
     </LinearLayout>
 
     <TextView
@@ -279,60 +368,4 @@
         android:clipToPadding="false"
         android:paddingBottom="8dp" />
 
-    <!-- Barra de Navegación Inferior Persistente -->
-    <LinearLayout
-        android:id="@+id/bottomNavBar"
-        android:layout_width="match_parent"
-        android:layout_height="60dp"
-        android:layout_marginTop="8dp"
-        android:background="@drawable/fondo_tarjeta"
-        android:gravity="center"
-        android:orientation="horizontal"
-        android:padding="6dp">
-
-        <ImageButton
-            android:id="@+id/navHome"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="Inicio"
-            android:src="@android:drawable/ic_menu_view" />
-
-        <ImageButton
-            android:id="@+id/navAdd"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="Añadir"
-            android:src="@android:drawable/ic_input_add" />
-
-        <ImageButton
-            android:id="@+id/navLibrary"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="Colección"
-            android:src="@android:drawable/ic_menu_agenda" />
-
-        <ImageButton
-            android:id="@+id/navCatalog"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="Catálogo"
-            android:src="@android:drawable/ic_menu_compass" />
-
-        <ImageButton
-            android:id="@+id/navProfile"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="Perfil"
-            android:src="@android:drawable/ic_menu_my_calendar" />
-    </LinearLayout>
 </LinearLayout>

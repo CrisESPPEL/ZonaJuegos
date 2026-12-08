@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Actividad Contenedor Principal (Single Activity Architecture): Mantiene la barra inferior 100% constante e inmóvil -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="#12151E"
@@ -13,16 +14,19 @@
         android:layout_height="0dp"
         android:layout_weight="1" />
 
-    <!-- Barra de Navegación Inferior Única y Constante -->
+    <!-- Barra de Navegación Inferior Única, Fija y Flotante con 6 Accesos Rápidos -->
     <LinearLayout
         android:id="@+id/bottomNavBar"
         android:layout_width="match_parent"
         android:layout_height="60dp"
+        android:layout_marginHorizontal="12dp"
+        android:layout_marginBottom="8dp"
         android:background="@drawable/fondo_tarjeta"
         android:gravity="center"
         android:orientation="horizontal"
-        android:padding="6dp">
+        android:padding="4dp">
 
+        <!-- 1. Inicio (Icono de Casita) -->
         <ImageButton
             android:id="@+id/navHome"
             android:layout_width="0dp"
@@ -30,8 +34,10 @@
             android:layout_weight="1"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="Inicio"
-            android:src="@android:drawable/ic_menu_view" />
+            android:src="@android:drawable/ic_menu_today"
+            app:tint="#6366F1" />
 
+        <!-- 2. Añadir Juego -->
         <ImageButton
             android:id="@+id/navAdd"
             android:layout_width="0dp"
@@ -39,8 +45,10 @@
             android:layout_weight="1"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="Añadir"
-            android:src="@android:drawable/ic_input_add" />
+            android:src="@android:drawable/ic_input_add"
+            app:tint="#94A3B8" />
 
+        <!-- 3. Colección -->
         <ImageButton
             android:id="@+id/navLibrary"
             android:layout_width="0dp"
@@ -48,8 +56,10 @@
             android:layout_weight="1"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="Colección"
-            android:src="@android:drawable/ic_menu_agenda" />
+            android:src="@android:drawable/ic_menu_agenda"
+            app:tint="#94A3B8" />
 
+        <!-- 4. Catálogo Online -->
         <ImageButton
             android:id="@+id/navCatalog"
             android:layout_width="0dp"
@@ -57,16 +67,30 @@
             android:layout_weight="1"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="Catálogo"
-            android:src="@android:drawable/ic_menu_compass" />
+            android:src="@android:drawable/ic_menu_compass"
+            app:tint="#94A3B8" />
 
+        <!-- 5. Buscar Juego por Ubicación (GPS / Radar) -->
         <ImageButton
-            android:id="@+id/navProfile"
+            android:id="@+id/navLocation"
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
             android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="Perfil"
-            android:src="@android:drawable/ic_menu_my_calendar" />
+            android:contentDescription="Ubicación"
+            android:src="@android:drawable/ic_menu_mylocation"
+            app:tint="#94A3B8" />
+
+        <!-- 6. Comunidad / Chat Social (Futuro Feed & Mensajes) -->
+        <ImageButton
+            android:id="@+id/navCommunity"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Comunidad"
+            android:src="@android:drawable/ic_menu_send"
+            app:tint="#94A3B8" />
     </LinearLayout>
 
 </LinearLayout>

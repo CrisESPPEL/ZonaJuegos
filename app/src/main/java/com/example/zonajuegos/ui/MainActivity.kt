@@ -1,22 +1,25 @@
 package com.example.zonajuegos.ui
 
 import android.content.Intent
-import android.net.Uri
+import android.graphics.Color
 import android.os.Bundle
 import android.view.View
-import android.widget.Button
 import android.widget.ImageButton
 import android.widget.Toast
-import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.fragment.app.Fragment
 import com.example.zonajuegos.R
+import com.example.zonajuegos.ui.fragment.AgregarJuegoFragment
+import com.example.zonajuegos.ui.fragment.CatalogoFragment
+import com.example.zonajuegos.ui.fragment.ColeccionFragment
+import com.example.zonajuegos.ui.fragment.HomeFragment
+import com.example.zonajuegos.ui.fragment.PerfilFragment
+import com.example.zonajuegos.ui.fragment.RecomendacionFragment
 import com.google.firebase.auth.FirebaseAuth
 
 /**
  * Pantalla de Menú Principal (Dashboard Hub) de ZonaJuegos.
- * Actúa como punto de navegación centralizado hacia el perfil de usuario,
- * el formulario de alta de juegos, la biblioteca personal, el catálogo online,
- * las recomendaciones geolocalizadas y la información de la aplicación.
+ * Actúa como contenedor Single-Activity con barra inferior permanente e inmóvil.
  */
 class MainActivity : AppCompatActivity() {
 
@@ -29,67 +32,86 @@ class MainActivity : AppCompatActivity() {
         }
 
         setContentView(R.layout.activity_main)
+
+        if (savedInstanceState == null) {
+            cargarFragmento(HomeFragment())
+        }
+
         configurarMenu()
     }
 
     /**
-     * Vincula los botones del menú principal y los iconos superiores con sus respectivas actividades y diálogos.
+     * Vincula los botones de la barra de navegación inferior permanente para intercambiar fragmentos de forma segura.
      */
     private fun configurarMenu() {
-        // Icono superior
-        findViewById<ImageButton>(R.id.btnTopAcercaDe).setOnClickListener {
-            mostrarDialogoAcercaDe()
+        val navHome = findViewById<View>(R.id.navHome)
+        val navAdd = findViewById<View>(R.id.navAdd)
+        val navLibrary = findViewById<View>(R.id.navLibrary)
+        val navCatalog = findViewById<View>(R.id.navCatalog)
+        val navLocation = findViewById<View>(R.id.navLocation)
+        val navCommunity = findViewById<View>(R.id.navCommunity)
+
+        navHome?.setOnClickListener {
+            marcarNavActivo(navHome)
+            cargarFragmento(HomeFragment())
         }
 
-        // Tarjetas centrales
-        findViewById<Button>(R.id.btnMenuAgregar).setOnClickListener {
-            startActivity(Intent(this, AgregarJuegoActivity::class.java))
+        navAdd?.setOnClickListener {
+            marcarNavActivo(navAdd)
+            cargarFragmento(AgregarJuegoFragment())
         }
 
-        findViewById<Button>(R.id.btnMenuColeccion).setOnClickListener {
-            startActivity(Intent(this, ColeccionActivity::class.java))
+        navLibrary?.setOnClickListener {
+            marcarNavActivo(navLibrary)
+            cargarFragmento(ColeccionFragment())
         }
 
-        findViewById<Button>(R.id.btnMenuCatalogo).setOnClickListener {
-            startActivity(Intent(this, CatalogoActivity::class.java))
+        navCatalog?.setOnClickListener {
+            marcarNavActivo(navCatalog)
+            cargarFragmento(CatalogoFragment())
         }
 
-        findViewById<Button>(R.id.btnMenuRecomendacion).setOnClickListener {
-            startActivity(Intent(this, RecomendacionActivity::class.java))
+        navLocation?.setOnClickListener {
+            marcarNavActivo(navLocation)
+            cargarFragmento(RecomendacionFragment())
         }
 
-        // Barra de navegación inferior
-        findViewById<View>(R.id.navHome).setOnClickListener { /* Ya en inicio */ }
-        findViewById<View>(R.id.navAdd).setOnClickListener {
-            startActivity(Intent(this, AgregarJuegoActivity::class.java))
-        }
-        findViewById<View>(R.id.navLibrary).setOnClickListener {
-            startActivity(Intent(this, ColeccionActivity::class.java))
-        }
-        findViewById<View>(R.id.navCatalog).setOnClickListener {
-            startActivity(Intent(this, CatalogoActivity::class.java))
-        }
-        findViewById<View>(R.id.navProfile).setOnClickListener {
-            startActivity(Intent(this, PerfilActivity::class.java))
+        navCommunity?.setOnClickListener {
+            marcarNavActivo(navCommunity)
+            Toast.makeText(this, "💬 Comunidad y Chats en tiempo real (Próximamente)", Toast.LENGTH_SHORT).show()
         }
     }
 
     /**
-     * Muestra un diálogo modal informativo con la descripción de la app y la atribución a FreeToGame.
+     * Navega a un fragmento específico desde tarjetas o eventos externos de la UI,
+     * actualizando el estado del icono correspondiente en la barra de navegación inferior.
      */
-    private fun mostrarDialogoAcercaDe() {
-        AlertDialog.Builder(this)
-            .setTitle("Acerca de ZonaJuegos")
-            .setMessage("Aplicación de gestión de catálogo y biblioteca personal de videojuegos.\n\nAtribución de datos: FreeToGame API (freetogame.com)")
-            .setPositiveButton("Ver API FreeToGame") { _, _ ->
-                try {
-                    startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.freetogame.com/api-doc")))
-                } catch (_: Exception) {
-                    Toast.makeText(this, "No se pudo abrir el enlace de la API.", Toast.LENGTH_SHORT).show()
-                }
-            }
-            .setNegativeButton("Cerrar", null)
-            .show()
+    fun navegarA(fragment: Fragment, navItemId: Int) {
+        val vistaNav = findViewById<View>(navItemId)
+        marcarNavActivo(vistaNav)
+        cargarFragmento(fragment)
+    }
+
+    /**
+     * Carga de forma fluida un fragmento dentro del contenedor principal.
+     */
+    fun cargarFragmento(fragment: Fragment) {
+        supportFragmentManager.beginTransaction()
+            .replace(R.id.navHostContainer, fragment)
+            .commit()
+    }
+
+    /**
+     * Resalta el icono activo en la barra inferior permanente.
+     */
+    private fun marcarNavActivo(vistaActiva: View?) {
+        val activeColor = Color.parseColor("#6366F1")
+        val inactiveColor = Color.parseColor("#94A3B8")
+
+        listOf(R.id.navHome, R.id.navAdd, R.id.navLibrary, R.id.navCatalog, R.id.navLocation, R.id.navCommunity).forEach { id ->
+            val btn = findViewById<View>(id) as? ImageButton
+            btn?.setColorFilter(if (id == vistaActiva?.id) activeColor else inactiveColor)
+        }
     }
 
     /**

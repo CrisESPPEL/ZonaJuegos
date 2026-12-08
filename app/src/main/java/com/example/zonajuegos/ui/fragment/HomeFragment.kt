@@ -12,13 +12,12 @@ import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.fragment.app.Fragment
 import com.example.zonajuegos.R
-import com.example.zonajuegos.ui.AgregarJuegoActivity
-import com.example.zonajuegos.ui.CatalogoActivity
-import com.example.zonajuegos.ui.ColeccionActivity
-import com.example.zonajuegos.ui.RecomendacionActivity
+import com.example.zonajuegos.ui.MainActivity
+import com.example.zonajuegos.util.CardStyler
 
 /**
  * Fragmento de Inicio (Home) con las tarjetas principales del lanzador de videojuegos.
+ * Reutiliza un único recurso gráfico base y aplica estilos dinámicos con [CardStyler].
  */
 class HomeFragment : Fragment() {
 
@@ -27,29 +26,41 @@ class HomeFragment : Fragment() {
         container: ViewGroup?,
         savedInstanceState: Bundle?
     ): View? {
-        val view = inflater.inflate(R.layout.fragment_home, container, false)
+        return inflater.inflate(R.layout.fragment_home, container, false)
+    }
+
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+
+        // Aplicar colores y bordes dinámicos reutilizando una única forma geométrica base
+        CardStyler.applyStyle(view.findViewById(R.id.btnMenuColeccion), "#172A24", "#34D399")
+        CardStyler.applyStyle(view.findViewById(R.id.btnMenuCatalogo), "#142836", "#38BDF8")
+        CardStyler.applyStyle(view.findViewById(R.id.btnMenuRecomendacion), "#241C34", "#A78BFA")
+        CardStyler.applyStyle(view.findViewById(R.id.btnMenuAgregar), "#1E203C", "#818CF8")
+
+        view.findViewById<ImageButton>(R.id.btnTopPerfil)?.setOnClickListener {
+            (activity as? MainActivity)?.cargarFragmento(PerfilFragment())
+        }
 
         view.findViewById<ImageButton>(R.id.btnTopAcercaDe)?.setOnClickListener {
             mostrarDialogoAcercaDe()
         }
 
         view.findViewById<Button>(R.id.btnMenuAgregar)?.setOnClickListener {
-            startActivity(Intent(requireContext(), AgregarJuegoActivity::class.java))
+            (activity as? MainActivity)?.navegarA(AgregarJuegoFragment(), R.id.navAdd)
         }
 
         view.findViewById<Button>(R.id.btnMenuColeccion)?.setOnClickListener {
-            startActivity(Intent(requireContext(), ColeccionActivity::class.java))
+            (activity as? MainActivity)?.navegarA(ColeccionFragment(), R.id.navLibrary)
         }
 
         view.findViewById<Button>(R.id.btnMenuCatalogo)?.setOnClickListener {
-            startActivity(Intent(requireContext(), CatalogoActivity::class.java))
+            (activity as? MainActivity)?.navegarA(CatalogoFragment(), R.id.navCatalog)
         }
 
         view.findViewById<Button>(R.id.btnMenuRecomendacion)?.setOnClickListener {
-            startActivity(Intent(requireContext(), RecomendacionActivity::class.java))
+            (activity as? MainActivity)?.navegarA(RecomendacionFragment(), R.id.navLocation)
         }
-
-        return view
     }
 
     private fun mostrarDialogoAcercaDe() {

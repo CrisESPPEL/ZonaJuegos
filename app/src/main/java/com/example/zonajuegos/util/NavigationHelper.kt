@@ -5,12 +5,12 @@ import android.content.Intent
 import android.graphics.Color
 import android.view.View
 import android.widget.ImageButton
+import android.widget.Toast
 import com.example.zonajuegos.R
 import com.example.zonajuegos.ui.AgregarJuegoActivity
 import com.example.zonajuegos.ui.CatalogoActivity
 import com.example.zonajuegos.ui.ColeccionActivity
 import com.example.zonajuegos.ui.MainActivity
-import com.example.zonajuegos.ui.PerfilActivity
 import com.example.zonajuegos.ui.RecomendacionActivity
 
 /**
@@ -28,7 +28,8 @@ object NavigationHelper {
         val navAdd = activity.findViewById<View>(R.id.navAdd)
         val navLibrary = activity.findViewById<View>(R.id.navLibrary)
         val navCatalog = activity.findViewById<View>(R.id.navCatalog)
-        val navProfile = activity.findViewById<View>(R.id.navProfile)
+        val navLocation = activity.findViewById<View>(R.id.navLocation)
+        val navCommunity = activity.findViewById<View>(R.id.navCommunity)
 
         // Marcar con tinte activo según la Activity actual
         val activeTint = Color.parseColor("#6366F1")
@@ -38,7 +39,7 @@ object NavigationHelper {
         (navAdd as? ImageButton)?.setColorFilter(if (activity is AgregarJuegoActivity) activeTint else inactiveTint)
         (navLibrary as? ImageButton)?.setColorFilter(if (activity is ColeccionActivity) activeTint else inactiveTint)
         (navCatalog as? ImageButton)?.setColorFilter(if (activity is CatalogoActivity) activeTint else inactiveTint)
-        (navProfile as? ImageButton)?.setColorFilter(if (activity is PerfilActivity || activity is RecomendacionActivity) activeTint else inactiveTint)
+        (navLocation as? ImageButton)?.setColorFilter(if (activity is RecomendacionActivity) activeTint else inactiveTint)
 
         navHome?.setOnClickListener {
             if (activity !is MainActivity) {
@@ -75,12 +76,16 @@ object NavigationHelper {
             }
         }
 
-        navProfile?.setOnClickListener {
-            if (activity !is PerfilActivity) {
-                activity.startActivity(Intent(activity, PerfilActivity::class.java))
+        navLocation?.setOnClickListener {
+            if (activity !is RecomendacionActivity) {
+                activity.startActivity(Intent(activity, RecomendacionActivity::class.java))
                 activity.overridePendingTransition(0, 0)
                 if (activity !is MainActivity) activity.finish()
             }
+        }
+
+        navCommunity?.setOnClickListener {
+            Toast.makeText(activity, "💬 Comunidad y Chats en tiempo real (Próximamente)", Toast.LENGTH_SHORT).show()
         }
     }
 }
