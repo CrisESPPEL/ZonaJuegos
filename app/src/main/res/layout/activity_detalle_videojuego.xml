@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Pantalla de Detalle de Videojuego: diseño oscuro Playnite con metadatos y estado -->
+<!-- Pantalla de Detalle de Videojuego con metadatos y estado -->
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"

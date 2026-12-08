@@ -1,0 +1,133 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Fragmento de Inicio (Home): Tarjetas principales del lanzador -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#12151E"
+    android:orientation="vertical"
+    android:padding="16dp">
+
+    <!-- Cabecera superior -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="20dp"
+        android:layout_marginBottom="16dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="ZonaJuegos"
+                android:textColor="#F3F4F6"
+                android:textSize="26sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Lanzador personal de videojuegos"
+                android:textColor="#94A3B8"
+                android:textSize="12sp" />
+        </LinearLayout>
+
+        <ImageButton
+            android:id="@+id/btnTopAcercaDe"
+            android:layout_width="42dp"
+            android:layout_height="42dp"
+            android:background="@drawable/boton_acerca_de"
+            android:contentDescription="Acerca de la app"
+            android:src="@android:drawable/ic_menu_info_details" />
+    </LinearLayout>
+
+    <!-- Contenido Central: Cuadrícula compacta de 4 tarjetas -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:gravity="center"
+        android:orientation="vertical">
+
+        <!-- Fila 1: Colección y Catálogo -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:layout_marginBottom="6dp"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/btnMenuColeccion"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_marginEnd="6dp"
+                android:layout_weight="1"
+                android:background="@drawable/fondo_tarjeta"
+                android:gravity="center"
+                android:padding="8dp"
+                android:text="📚\nMi Colección\n\nBiblioteca local Room"
+                android:textColor="#34D399"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+
+            <Button
+                android:id="@+id/btnMenuCatalogo"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_marginStart="6dp"
+                android:layout_weight="1"
+                android:background="@drawable/fondo_tarjeta"
+                android:gravity="center"
+                android:padding="8dp"
+                android:text="🌐\nCatálogo Online\n\nFree-to-Play API"
+                android:textColor="#06B6D4"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <!-- Fila 2: Recomendación y Añadir -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:layout_marginTop="6dp"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/btnMenuRecomendacion"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_marginEnd="6dp"
+                android:layout_weight="1"
+                android:background="@drawable/fondo_tarjeta"
+                android:gravity="center"
+                android:padding="8dp"
+                android:text="📍\nJuego en Zona\n\nRadar por ubicación"
+                android:textColor="#A78BFA"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+
+            <Button
+                android:id="@+id/btnMenuAgregar"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_marginStart="6dp"
+                android:layout_weight="1"
+                android:background="@drawable/fondo_tarjeta"
+                android:gravity="center"
+                android:padding="8dp"
+                android:text="➕\nAñadir Juego\n\nNueva ficha manual"
+                android:textColor="#6366F1"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+    </LinearLayout>
+
+</LinearLayout>

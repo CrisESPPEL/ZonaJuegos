@@ -21,6 +21,7 @@ import com.example.zonajuegos.data.repository.BibliotecaDependencies
 import com.example.zonajuegos.databinding.ActivityColeccionBinding
 import com.example.zonajuegos.ui.adapter.VideojuegoAdapter
 import com.example.zonajuegos.util.EdgeToEdgeHelper
+import com.example.zonajuegos.util.NavigationHelper
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -76,6 +77,7 @@ class ColeccionActivity : AppCompatActivity() {
         setupRecyclerView()
         setupListeners()
         observeData()
+        NavigationHelper.setupBottomNav(this)
     }
 
     private fun initViewModel() {

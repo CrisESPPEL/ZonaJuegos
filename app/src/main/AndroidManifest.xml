@@ -16,10 +16,11 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.ZonaJuegos">
-        <!-- Pantalla de biblioteca separada del formulario de alta. -->
         <activity android:name=".ui.ColeccionActivity" android:exported="false" />
         <activity android:name=".ui.CatalogoActivity" android:exported="false" />
         <activity android:name=".ui.DetalleCatalogoActivity" android:exported="false" />
+        <activity android:name=".ui.AgregarJuegoActivity" android:exported="false" />
+        <activity android:name=".ui.PerfilActivity" android:exported="false" />
         <!-- El GPS solo se consulta al pedir una recomendación en esta pantalla. -->
         <activity android:name=".ui.RecomendacionActivity" android:exported="false" />
 

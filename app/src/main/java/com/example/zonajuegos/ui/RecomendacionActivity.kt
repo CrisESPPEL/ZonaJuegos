@@ -19,6 +19,7 @@ import com.example.zonajuegos.R
 import com.example.zonajuegos.data.entity.Videojuego
 import com.example.zonajuegos.data.repository.BibliotecaDependencies
 import com.example.zonajuegos.util.ImageLoader
+import com.example.zonajuegos.util.NavigationHelper
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -60,6 +61,7 @@ class RecomendacionActivity : AppCompatActivity() {
         initViewModel()
         initViews()
         setupListeners()
+        NavigationHelper.setupBottomNav(this)
     }
 
     /**

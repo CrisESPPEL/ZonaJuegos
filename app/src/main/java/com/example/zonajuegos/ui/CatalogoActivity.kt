@@ -19,6 +19,7 @@ import androidx.recyclerview.widget.RecyclerView
 import com.example.zonajuegos.R
 import com.example.zonajuegos.data.repository.CatalogoDependencies
 import com.example.zonajuegos.ui.adapter.CatalogoAdapter
+import com.example.zonajuegos.util.NavigationHelper
 import kotlinx.coroutines.launch
 
 /**
@@ -40,6 +41,7 @@ class CatalogoActivity : AppCompatActivity() {
         initViewModel()
         initViews()
         observeData()
+        NavigationHelper.setupBottomNav(this)
     }
 
     /**

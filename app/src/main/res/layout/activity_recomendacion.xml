@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Pantalla de Recomendación basada en Ubicación/Radio estilo Playnite -->
+<!-- Pantalla de Recomendación basada en Ubicación y Radio geográfico con Barra de Navegación Inferior -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -19,28 +19,28 @@
     <TextView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="20dp"
+        android:layout_marginTop="16dp"
         android:text="Descubre qué jugar"
         android:textColor="#F3F4F6"
-        android:textSize="26sp"
+        android:textSize="24sp"
         android:textStyle="bold" />
 
     <TextView
         android:id="@+id/tvExplicacionZona"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginBottom="16dp"
-        android:layout_marginTop="8dp"
-        android:text="Con tu permiso, buscaremos juegos que hayas marcado como jugados cerca de ti. Si no hay registros, elegiremos uno al azar."
+        android:layout_marginBottom="12dp"
+        android:layout_marginTop="6dp"
+        android:text="Con tu permiso, buscaremos juegos cercanos por tu ubicación."
         android:textColor="#94A3B8"
-        android:textSize="14sp" />
+        android:textSize="13sp" />
 
     <Button
         android:id="@+id/btnBuscarJuegoZona"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:background="@drawable/boton_aniadir"
-        android:padding="12dp"
+        android:padding="10dp"
         android:text="Buscar recomendación"
         android:textColor="#FFFFFF"
         android:textStyle="bold" />
@@ -49,17 +49,17 @@
         android:id="@+id/tvUbicacionRecomendacion"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="10dp"
+        android:layout_marginTop="8dp"
         android:gravity="center"
-        android:text="La ubicación solo se consultará al pedir una recomendación."
+        android:text="La ubicación solo se consulta al pedir recomendación."
         android:textColor="#06B6D4"
-        android:textSize="13sp" />
+        android:textSize="12sp" />
 
     <ImageView
         android:id="@+id/ivRecomendacion"
-        android:layout_width="190dp"
-        android:layout_height="250dp"
-        android:layout_marginTop="20dp"
+        android:layout_width="150dp"
+        android:layout_height="200dp"
+        android:layout_marginTop="12dp"
         android:background="#232836"
         android:contentDescription="Portada del juego recomendado"
         android:scaleType="centerCrop"
@@ -69,19 +69,81 @@
         android:id="@+id/tvJuegoRecomendado"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="16dp"
+        android:layout_marginTop="12dp"
         android:gravity="center"
         android:textColor="#F3F4F6"
-        android:textSize="22sp"
+        android:textSize="20sp"
         android:textStyle="bold" />
 
     <TextView
         android:id="@+id/tvMotivoRecomendacion"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="6dp"
+        android:layout_marginTop="4dp"
         android:gravity="center"
         android:textColor="#A78BFA"
-        android:textSize="14sp" />
-</LinearLayout>
+        android:textSize="13sp" />
 
+    <!-- Espaciador flexible -->
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1" />
+
+    <!-- Barra de Navegación Inferior Persistente -->
+    <LinearLayout
+        android:id="@+id/bottomNavBar"
+        android:layout_width="match_parent"
+        android:layout_height="60dp"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/fondo_tarjeta"
+        android:gravity="center"
+        android:orientation="horizontal"
+        android:padding="6dp">
+
+        <ImageButton
+            android:id="@+id/navHome"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Inicio"
+            android:src="@android:drawable/ic_menu_view" />
+
+        <ImageButton
+            android:id="@+id/navAdd"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Añadir"
+            android:src="@android:drawable/ic_input_add" />
+
+        <ImageButton
+            android:id="@+id/navLibrary"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Colección"
+            android:src="@android:drawable/ic_menu_agenda" />
+
+        <ImageButton
+            android:id="@+id/navCatalog"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Catálogo"
+            android:src="@android:drawable/ic_menu_compass" />
+
+        <ImageButton
+            android:id="@+id/navProfile"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Perfil"
+            android:src="@android:drawable/ic_menu_my_calendar" />
+    </LinearLayout>
+</LinearLayout>

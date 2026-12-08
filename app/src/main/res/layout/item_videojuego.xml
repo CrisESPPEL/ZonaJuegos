@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Tarjeta de videojuego estilo Playnite: portada, metadatos, badge de estado coloreado e indicador de logros -->
+<!-- Tarjeta de videojuego: portada, metadatos, badge de estado coloreado e indicador de logros -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/contenedorTarjeta"
     android:layout_width="match_parent"

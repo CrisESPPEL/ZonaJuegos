@@ -1,282 +1,72 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Pantalla Principal (Dashboard): diseño moderno estilo Playnite con formulario y accesos -->
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- Actividad Contenedor Principal (Single Activity Architecture): Mantiene la barra inferior 100% constante e inmóvil -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:fillViewport="true"
-    android:background="#12151E">
+    android:background="#12151E"
+    android:orientation="vertical">
 
-    <LinearLayout
+    <!-- Contenedor dinámico donde se cargan los fragmentos de cada apartado -->
+    <FrameLayout
+        android:id="@+id/navHostContainer"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:padding="20dp">
+        android:layout_height="0dp"
+        android:layout_weight="1" />
 
-        <!-- Cabecera principal y bienvenida -->
-        <TextView
-            android:id="@+id/tvTituloPrincipal"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="ZonaJuegos"
-            android:textColor="#F3F4F6"
-            android:textSize="32sp"
-            android:textStyle="bold" />
+    <!-- Barra de Navegación Inferior Única y Constante -->
+    <LinearLayout
+        android:id="@+id/bottomNavBar"
+        android:layout_width="match_parent"
+        android:layout_height="60dp"
+        android:background="@drawable/fondo_tarjeta"
+        android:gravity="center"
+        android:orientation="horizontal"
+        android:padding="6dp">
 
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="18dp"
-            android:text="Tu colección de videojuegos ordenada a tu manera"
-            android:textColor="#94A3B8"
-            android:textSize="15sp" />
+        <ImageButton
+            android:id="@+id/navHome"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Inicio"
+            android:src="@android:drawable/ic_menu_view" />
 
-        <!-- Saludo al usuario autenticado en Firebase -->
-        <TextView
-            android:id="@+id/tvSaludoUsuario"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="14dp"
-            android:text="Hola"
-            android:textColor="#06B6D4"
-            android:textSize="18sp"
-            android:textStyle="bold" />
+        <ImageButton
+            android:id="@+id/navAdd"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Añadir"
+            android:src="@android:drawable/ic_input_add" />
 
-        <!-- Tarjeta del último videojuego registrado -->
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="8dp"
-            android:text="AÑADIDO RECIENTEMENTE"
-            android:textColor="#A78BFA"
-            android:textSize="12sp"
-            android:textStyle="bold" />
+        <ImageButton
+            android:id="@+id/navLibrary"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Colección"
+            android:src="@android:drawable/ic_menu_agenda" />
 
-        <LinearLayout
-            android:id="@+id/cardUltimoJuego"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="22dp"
-            android:background="@drawable/fondo_tarjeta"
-            android:clickable="true"
-            android:focusable="true"
-            android:gravity="center_vertical"
-            android:minHeight="105dp"
-            android:orientation="horizontal"
-            android:padding="12dp">
+        <ImageButton
+            android:id="@+id/navCatalog"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Catálogo"
+            android:src="@android:drawable/ic_menu_compass" />
 
-            <FrameLayout
-                android:layout_width="68dp"
-                android:layout_height="92dp"
-                android:layout_marginEnd="14dp">
-                <ImageView
-                    android:id="@+id/ivUltimoJuego"
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:contentDescription="Portada del último juego añadido"
-                    android:scaleType="centerCrop" />
-                <TextView
-                    android:id="@+id/tvIconoUltimoJuego"
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:background="#1A1D28"
-                    android:gravity="center"
-                    android:text="🎮"
-                    android:textSize="30sp" />
-            </FrameLayout>
-
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:orientation="vertical">
-                <TextView
-                    android:id="@+id/tvUltimoJuego"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="Aún no has añadido ningún juego"
-                    android:textColor="#F3F4F6"
-                    android:textSize="17sp"
-                    android:textStyle="bold" />
-                <TextView
-                    android:id="@+id/tvDetalleUltimoJuego"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="5dp"
-                    android:text="Tus nuevas incorporaciones aparecerán aquí"
-                    android:textColor="#94A3B8"
-                    android:textSize="13sp" />
-            </LinearLayout>
-        </LinearLayout>
-
-        <!-- Formulario de creación de ficha de juego -->
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="8dp"
-            android:text="AÑADIR A LA COLECCIÓN"
-            android:textColor="#A78BFA"
-            android:textSize="12sp"
-            android:textStyle="bold" />
-
-        <EditText
-            android:id="@+id/etTitulo"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="8dp"
-            android:background="@drawable/fondo_tarjeta"
-            android:hint="Nombre del juego *"
-            android:inputType="textCapWords"
-            android:maxLines="1"
-            android:padding="12dp"
-            android:textColor="#F3F4F6"
-            android:textColorHint="#64748B" />
-
-        <AutoCompleteTextView
-            android:id="@+id/etGenero"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="8dp"
-            android:background="@drawable/fondo_tarjeta"
-            android:completionThreshold="1"
-            android:hint="Género, por ejemplo aventura"
-            android:inputType="textCapWords"
-            android:maxLines="1"
-            android:padding="12dp"
-            android:textColor="#F3F4F6"
-            android:textColorHint="#64748B" />
-
-        <AutoCompleteTextView
-            android:id="@+id/etPlataforma"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="8dp"
-            android:background="@drawable/fondo_tarjeta"
-            android:completionThreshold="1"
-            android:hint="Plataforma"
-            android:inputType="textCapWords"
-            android:maxLines="1"
-            android:padding="12dp"
-            android:textColor="#F3F4F6"
-            android:textColorHint="#64748B" />
-
-        <EditText
-            android:id="@+id/etTiempoCompletar"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="6dp"
-            android:background="@drawable/fondo_tarjeta"
-            android:hint="Horas para completar, por ejemplo 25 (opcional)"
-            android:inputType="number"
-            android:maxLines="1"
-            android:padding="12dp"
-            android:textColor="#F3F4F6"
-            android:textColorHint="#64748B" />
-
-        <CheckBox
-            android:id="@+id/cbTieneLogros"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="6dp"
-            android:text="Este juego tiene logros"
-            android:textColor="#F3F4F6" />
-
-        <!-- Botones para captura de fotos y selección de carátulas -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:orientation="horizontal">
-            <Button
-                android:id="@+id/btnFotoCamara"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginEnd="6dp"
-                android:layout_weight="1"
-                android:background="@drawable/boton_acerca_de"
-                android:text="📷 Hacer foto"
-                android:textColor="#F3F4F6" />
-            <Button
-                android:id="@+id/btnElegirGaleria"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="6dp"
-                android:layout_weight="1"
-                android:background="@drawable/boton_acerca_de"
-                android:text="🖼 Elegir carátula"
-                android:textColor="#F3F4F6" />
-        </LinearLayout>
-
-        <TextView
-            android:id="@+id/tvEstadoCaratula"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="12dp"
-            android:layout_marginTop="4dp"
-            android:text="Portada automática al añadir desde el catálogo online"
-            android:textColor="#94A3B8"
-            android:textSize="12sp" />
-
-        <Button
-            android:id="@+id/btnAgregar"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:background="@drawable/boton_aniadir"
-            android:padding="12dp"
-            android:text="Añadir juego"
-            android:textColor="#FFFFFF"
-            android:textSize="17sp"
-            android:textStyle="bold" />
-
-        <!-- Accesos principales a las distintas pantallas -->
-        <Button
-            android:id="@+id/btnColeccion"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:background="@drawable/boton_acerca_de"
-            android:text="Ver juegos de la colección"
-            android:textColor="#F3F4F6" />
-
-        <Button
-            android:id="@+id/btnCatalogoOnline"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
-            android:background="@drawable/boton_acerca_de"
-            android:text="Explorar catálogo free-to-play"
-            android:textColor="#F3F4F6" />
-
-        <Button
-            android:id="@+id/btnRecomendacion"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
-            android:background="@drawable/boton_acerca_de"
-            android:text="Juego más jugado en mi zona"
-            android:textColor="#F3F4F6" />
-
-        <!-- Sección de gestión y cuenta (separada con más espacio) -->
-        <Button
-            android:id="@+id/btnAcercaDe"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="28dp"
-            android:background="@drawable/boton_acerca_de"
-            android:text="Acerca de"
-            android:textColor="#34D399"
-            android:textStyle="bold" />
-
-        <Button
-            android:id="@+id/btnCerrarSesion"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="20dp"
-            android:layout_marginTop="8dp"
-            android:background="@drawable/boton_acerca_de"
-            android:text="Cerrar sesión"
-            android:textColor="#F87171"
-            android:textStyle="bold" />
-
+        <ImageButton
+            android:id="@+id/navProfile"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Perfil"
+            android:src="@android:drawable/ic_menu_my_calendar" />
     </LinearLayout>
-</ScrollView>
 
+</LinearLayout>
