@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Fragmento de Inicio (Home): Tarjetas lineales reutilizando un único recurso gráfico con estilizado dinámico en código -->
+<!-- Fragmento de Inicio (Home): Jerarquía visual renovada con 'Mi Colección' como Hero Card prominente -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -56,59 +56,67 @@
             android:src="@android:drawable/ic_menu_info_details" />
     </LinearLayout>
 
-    <!-- Lista Vertical de Opciones con fondo genérico reutilizable -->
+    <!-- 1. HERO CARD DESTACADA: Mi Colección (Acción Principal de mayor tamaño y peso visual) -->
+    <Button
+        android:id="@+id/btnMenuColeccion"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="16dp"
+        android:background="@drawable/fondo_tarjeta_generica"
+        android:elevation="6dp"
+        android:gravity="center_vertical|start"
+        android:paddingHorizontal="20dp"
+        android:paddingVertical="22dp"
+        android:text="📚   MI COLECCIÓN  [PRINCIPAL]\n       Explora, filtra y gestiona tu biblioteca personal de juegos"
+        android:textColor="#34D399"
+        android:textSize="17sp"
+        android:textStyle="bold" />
+
+    <!-- Sección de accesos secundarios -->
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="8dp"
+        android:text="OTRAS HERRAMIENTAS Y EXPLORACIÓN"
+        android:textColor="#64748B"
+        android:textSize="11sp"
+        android:textStyle="bold" />
+
+    <!-- Lista de Acciones Secundarias (Peso visual complementario) -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical">
-
-        <!-- 1. Mi Colección -->
-        <Button
-            android:id="@+id/btnMenuColeccion"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="12dp"
-            android:background="@drawable/fondo_tarjeta_generica"
-            android:elevation="3dp"
-            android:gravity="center_vertical|start"
-            android:paddingHorizontal="16dp"
-            android:paddingVertical="14dp"
-            android:text="📚   Mi Colección\n       Gestiona tu biblioteca local"
-            android:textColor="#34D399"
-            android:textSize="15sp"
-            android:textStyle="bold" />
 
         <!-- 2. Catálogo Online -->
         <Button
             android:id="@+id/btnMenuCatalogo"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="12dp"
+            android:layout_marginBottom="10dp"
             android:background="@drawable/fondo_tarjeta_generica"
-            android:elevation="3dp"
+            android:elevation="2dp"
             android:gravity="center_vertical|start"
-            android:paddingHorizontal="16dp"
-            android:paddingVertical="14dp"
-            android:text="🌐   Catálogo Online Free-To-Play\n       Explora títulos de la API"
+            android:paddingHorizontal="14dp"
+            android:paddingVertical="12dp"
+            android:text="🌐   Catálogo Online Free-To-Play\n       Explora títulos de la API externa"
             android:textColor="#38BDF8"
-            android:textSize="15sp"
-            android:textStyle="bold" />
+            android:textSize="14sp" />
 
         <!-- 3. Recomendación en Zona -->
         <Button
             android:id="@+id/btnMenuRecomendacion"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="12dp"
+            android:layout_marginBottom="10dp"
             android:background="@drawable/fondo_tarjeta_generica"
-            android:elevation="3dp"
+            android:elevation="2dp"
             android:gravity="center_vertical|start"
-            android:paddingHorizontal="16dp"
-            android:paddingVertical="14dp"
+            android:paddingHorizontal="14dp"
+            android:paddingVertical="12dp"
             android:text="📍   Juego en Zona (Radar GPS)\n       Descubre recomendaciones cercanas"
             android:textColor="#A78BFA"
-            android:textSize="15sp"
-            android:textStyle="bold" />
+            android:textSize="14sp" />
 
         <!-- 4. Añadir Juego -->
         <Button
@@ -117,14 +125,13 @@
             android:layout_height="wrap_content"
             android:layout_marginBottom="12dp"
             android:background="@drawable/fondo_tarjeta_generica"
-            android:elevation="3dp"
+            android:elevation="2dp"
             android:gravity="center_vertical|start"
-            android:paddingHorizontal="16dp"
-            android:paddingVertical="14dp"
+            android:paddingHorizontal="14dp"
+            android:paddingVertical="12dp"
             android:text="➕   Añadir Videojuego\n       Nueva ficha manual con carátula"
             android:textColor="#818CF8"
-            android:textSize="15sp"
-            android:textStyle="bold" />
+            android:textSize="14sp" />
 
     </LinearLayout>
 
@@ -132,7 +139,7 @@
     <LinearLayout
         android:id="@+id/cardInfoHome"
         android:layout_width="match_parent"
-        android:layout_height="147dp"
+        android:layout_height="0dp"
         android:layout_weight="1"
         android:background="@drawable/fondo_tarjeta"
         android:gravity="center_vertical"
@@ -140,13 +147,13 @@
         android:padding="14dp">
 
         <TextView
-            android:layout_width="48dp"
-            android:layout_height="48dp"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
             android:layout_marginEnd="12dp"
             android:background="@drawable/boton_acerca_de"
             android:gravity="center"
             android:text="🎮"
-            android:textSize="22sp" />
+            android:textSize="20sp" />
 
         <LinearLayout
             android:layout_width="0dp"
