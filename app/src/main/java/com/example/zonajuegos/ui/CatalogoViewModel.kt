@@ -14,6 +14,9 @@ import kotlinx.coroutines.launch
 import java.util.Locale
 
 import kotlinx.coroutines.Dispatchers
+import java.net.ConnectException
+import java.net.SocketTimeoutException
+import java.net.UnknownHostException
 
 /**
  * Encapsula el estado de la interfaz de usuario para el listado del catálogo de juegos.
@@ -63,11 +66,14 @@ class CatalogoViewModel(private val repository: CatalogoRepository) : ViewModel(
     init {
         viewModelScope.launch {
             repository.observarCatalogo().collect { juegos ->
+                val estabaVacio = juegosGuardados.isEmpty()
                 juegosGuardados = juegos
                 publicarCoincidencias()
+                if (estabaVacio && juegos.isEmpty() && !_catalogo.value.cargando) {
+                    actualizarCatalogo()
+                }
             }
         }
-        actualizarCatalogo()
     }
 
     /**
@@ -118,15 +124,17 @@ class CatalogoViewModel(private val repository: CatalogoRepository) : ViewModel(
                 )
             } catch (cancelacion: CancellationException) {
                 throw cancelacion
-            } catch (_: Exception) {
+            } catch (e: Exception) {
                 val tieneCache = juegosGuardados.isNotEmpty()
-                _catalogo.update {
-                    it.copy(error = if (tieneCache) {
-                        "No se pudo actualizar. Se muestran los juegos guardados en este dispositivo."
-                    } else {
-                        "No se pudo conectar con FreeToGame. Comprueba Internet e inténtalo de nuevo."
-                    })
+                val mensajeError = when {
+                    e is UnknownHostException || e is ConnectException || e is SocketTimeoutException ->
+                        if (tieneCache) "⚠️ Sin conexión a Internet. Mostrando datos guardados en caché local."
+                        else "❌ Sin conexión a Internet. Comprueba tu red e inténtalo de nuevo."
+                    else ->
+                        if (tieneCache) "⚠️ FreeToGame no responde o hay problemas de servidor. Mostrando caché."
+                        else "❌ No se pudo conectar con FreeToGame. Servidor no disponible."
                 }
+                _catalogo.update { it.copy(error = mensajeError) }
             } finally {
                 _catalogo.update { it.copy(cargando = false) }
             }

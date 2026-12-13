@@ -128,41 +128,54 @@ class RecomendacionFragment : Fragment() {
                 }
 
                 val ubicacionActual = obtenerUbicacionActual()
-                val partidasConCoordenadas = bibliotecaViewModel.partidasConUbicacion()
+                val partidasConCoordenadas = bibliotecaViewModel.partidasConUbicacionDto()
 
-                if (ubicacionActual == null || partidasConCoordenadas.isEmpty()) {
+                if (ubicacionActual == null) {
                     val aleatorio = biblioteca.random()
                     mostrarResultado(
                         aleatorio,
-                        "No se encontraron partidas cerca. ¡Aquí tienes una sugerencia!"
+                        "Sugerencia aleatoria: No se pudo obtener la señal GPS actual. Comprueba la ubicación del dispositivo.",
+                        "📍 Ubicación no disponible"
                     )
                     return@launch
                 }
 
-                val juegosEnZona = partidasConCoordenadas.mapNotNull { partida ->
-                    val juego = biblioteca.find { it.id == partida.videojuegoId }
-                    if (juego != null) {
-                        val distancia = calcularDistanciaMetros(
-                            ubicacionActual.latitude,
-                            ubicacionActual.longitude,
-                            partida.latitud,
-                            partida.longitud
-                        )
-                        if (distancia <= RADIO_ZONA_METROS) juego else null
-                    } else null
-                }.distinctBy { it.id }
+                val coordTexto = "📍 Coordenadas aproximadas: ${"%.3f".format(ubicacionActual.latitude)}, ${"%.3f".format(ubicacionActual.longitude)}"
 
-                if (juegosEnZona.isNotEmpty()) {
-                    val seleccionado = juegosEnZona.random()
+                if (partidasConCoordenadas.isEmpty()) {
+                    val aleatorio = biblioteca.random()
                     mostrarResultado(
-                        seleccionado,
-                        "¡Has jugado a este título cerca de tu ubicación actual!"
+                        aleatorio,
+                        "Sugerencia aleatoria: Aún no has registrado partidas con ubicación previa en tu biblioteca.",
+                        coordTexto
+                    )
+                    return@launch
+                }
+
+                val partidasCercanas = partidasConCoordenadas.filter { partida ->
+                    calcularDistanciaMetros(
+                        ubicacionActual.latitude,
+                        ubicacionActual.longitude,
+                        partida.latitud,
+                        partida.longitud
+                    ) <= RADIO_ZONA_METROS
+                }
+
+                if (partidasCercanas.isNotEmpty()) {
+                    val masJugado = partidasCercanas.groupingBy { it.videojuegoId }.eachCount().maxByOrNull { it.value }
+                    val juegoRecomendado = biblioteca.find { it.id == masJugado?.key } ?: biblioteca.random()
+                    val cantPartidas = masJugado?.value ?: 1
+                    mostrarResultado(
+                        juegoRecomendado,
+                        "🎯 Recomendación en zona: Has registrado $cantPartidas partida(s) de este juego a menos de 5 km de tu posición actual.",
+                        coordTexto
                     )
                 } else {
                     val aleatorio = biblioteca.random()
                     mostrarResultado(
                         aleatorio,
-                        "No hay partidas registradas a menos de 5 km. ¡Prueba este juego!"
+                        "Sugerencia aleatoria: No hay partidas registradas a menos de 5 km en esta zona.",
+                        coordTexto
                     )
                 }
             } catch (_: Exception) {
@@ -173,18 +186,18 @@ class RecomendacionFragment : Fragment() {
         }
     }
 
-    private fun mostrarResultado(juego: Videojuego?, textoMotivo: String) {
+    private fun mostrarResultado(juego: Videojuego?, textoMotivo: String, textoUbicacion: String = "") {
         if (juego == null) {
             imagen.visibility = View.GONE
             titulo.text = "Biblioteca vacía"
             motivo.text = textoMotivo
-            ubicacionTexto.text = ""
+            ubicacionTexto.text = textoUbicacion
             return
         }
 
         titulo.text = juego.titulo
         motivo.text = textoMotivo
-        ubicacionTexto.text = "Ubicación comprobada."
+        ubicacionTexto.text = textoUbicacion.ifBlank { "Ubicación comprobada." }
 
         val portada = juego.imagenUri ?: juego.imagenUrl
         if (!portada.isNullOrBlank()) {

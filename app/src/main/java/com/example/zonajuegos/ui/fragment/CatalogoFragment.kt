@@ -109,14 +109,16 @@ class CatalogoFragment : Fragment() {
                     progreso.visibility = if (estado.cargando) View.VISIBLE else View.GONE
                     adaptador.submitList(estado.juegos)
 
-                    mensaje.text = if (estado.cargando) {
-                        "Conectando con FreeToGame…"
+                    if (estado.error != null) {
+                        mensaje.text = "${estado.error}\n👉 Pulsa aquí para reintentar."
+                        mensaje.setOnClickListener { viewModel.reintentar() }
                     } else {
-                        "${estado.juegos.size} juegos encontrados"
-                    }
-
-                    estado.error?.let {
-                        Toast.makeText(requireContext(), it, Toast.LENGTH_SHORT).show()
+                        mensaje.text = if (estado.cargando) {
+                            "Conectando con FreeToGame…"
+                        } else {
+                            "${estado.juegos.size} juegos encontrados"
+                        }
+                        mensaje.setOnClickListener(null)
                     }
                 }
             }

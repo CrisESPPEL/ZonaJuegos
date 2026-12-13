@@ -67,12 +67,12 @@
             android:id="@+id/btnMenuColeccion"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="10dp"
+            android:layout_marginBottom="12dp"
             android:background="@drawable/fondo_tarjeta_generica"
             android:elevation="3dp"
             android:gravity="center_vertical|start"
             android:paddingHorizontal="16dp"
-            android:paddingVertical="12dp"
+            android:paddingVertical="14dp"
             android:text="📚   Mi Colección\n       Gestiona tu biblioteca local"
             android:textColor="#34D399"
             android:textSize="15sp"
@@ -83,60 +83,44 @@
             android:id="@+id/btnMenuCatalogo"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="10dp"
+            android:layout_marginBottom="12dp"
             android:background="@drawable/fondo_tarjeta_generica"
             android:elevation="3dp"
             android:gravity="center_vertical|start"
             android:paddingHorizontal="16dp"
-            android:paddingVertical="12dp"
+            android:paddingVertical="14dp"
             android:text="🌐   Catálogo Online Free-To-Play\n       Explora títulos de la API"
             android:textColor="#38BDF8"
             android:textSize="15sp"
             android:textStyle="bold" />
 
-        <!-- 3. Comunidad & Social -->
-        <Button
-            android:id="@+id/btnMenuComunidad"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="10dp"
-            android:background="@drawable/fondo_tarjeta_generica"
-            android:elevation="3dp"
-            android:gravity="center_vertical|start"
-            android:paddingHorizontal="16dp"
-            android:paddingVertical="12dp"
-            android:text="💬   Comunidad &amp; Social\n       Feed en tiempo real, miembros y chat"
-            android:textColor="#F59E0B"
-            android:textSize="15sp"
-            android:textStyle="bold" />
-
-        <!-- 4. Recomendación en Zona -->
+        <!-- 3. Recomendación en Zona -->
         <Button
             android:id="@+id/btnMenuRecomendacion"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="10dp"
+            android:layout_marginBottom="12dp"
             android:background="@drawable/fondo_tarjeta_generica"
             android:elevation="3dp"
             android:gravity="center_vertical|start"
             android:paddingHorizontal="16dp"
-            android:paddingVertical="12dp"
+            android:paddingVertical="14dp"
             android:text="📍   Juego en Zona (Radar GPS)\n       Descubre recomendaciones cercanas"
             android:textColor="#A78BFA"
             android:textSize="15sp"
             android:textStyle="bold" />
 
-        <!-- 5. Añadir Juego -->
+        <!-- 4. Añadir Juego -->
         <Button
             android:id="@+id/btnMenuAgregar"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="10dp"
+            android:layout_marginBottom="12dp"
             android:background="@drawable/fondo_tarjeta_generica"
             android:elevation="3dp"
             android:gravity="center_vertical|start"
             android:paddingHorizontal="16dp"
-            android:paddingVertical="12dp"
+            android:paddingVertical="14dp"
             android:text="➕   Añadir Videojuego\n       Nueva ficha manual con carátula"
             android:textColor="#818CF8"
             android:textSize="15sp"
@@ -148,7 +132,7 @@
     <LinearLayout
         android:id="@+id/cardInfoHome"
         android:layout_width="match_parent"
-        android:layout_height="0dp"
+        android:layout_height="147dp"
         android:layout_weight="1"
         android:background="@drawable/fondo_tarjeta"
         android:gravity="center_vertical"

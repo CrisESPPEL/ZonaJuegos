@@ -5,6 +5,7 @@ import android.graphics.Color
 import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
+import android.transition.TransitionManager
 import android.view.LayoutInflater
 import android.view.MotionEvent
 import android.view.View
@@ -127,6 +128,18 @@ class ColeccionFragment : Fragment() {
     }
 
     private fun setupListeners() {
+        binding.headerEstadisticas.setOnClickListener {
+            val estaVisible = binding.contenedorDetalleEstadisticas.visibility == View.VISIBLE
+            TransitionManager.beginDelayedTransition(binding.cardEstadisticas)
+            if (estaVisible) {
+                binding.contenedorDetalleEstadisticas.visibility = View.GONE
+                binding.tvToggleEstadisticas.text = "▼ Ver detalles"
+            } else {
+                binding.contenedorDetalleEstadisticas.visibility = View.VISIBLE
+                binding.tvToggleEstadisticas.text = "▲ Ocultar"
+            }
+        }
+
         val watcher = object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
@@ -269,7 +282,15 @@ class ColeccionFragment : Fragment() {
             binding.tvCantidadJuegos.text = getString(R.string.cantidad_juegos_filtrados, cantFiltrados, totalAbsoluto)
         }
 
-        binding.tvSinResultados.visibility = if (filtrados.isEmpty()) View.VISIBLE else View.GONE
+        if (totalAbsoluto == 0) {
+            binding.tvSinResultados.text = "📚 Aún no hay juegos en tu colección.\n¡Añade tu primer juego para empezar!"
+            binding.tvSinResultados.visibility = View.VISIBLE
+        } else if (filtrados.isEmpty()) {
+            binding.tvSinResultados.text = "🔍 No hay juegos que coincidan con la búsqueda actual."
+            binding.tvSinResultados.visibility = View.VISIBLE
+        } else {
+            binding.tvSinResultados.visibility = View.GONE
+        }
     }
 
     private fun normalizarPlataforma(texto: String): String {
