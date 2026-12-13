@@ -20,7 +20,7 @@ import com.example.zonajuegos.data.entity.Videojuego
  */
 @Database(
     entities = [Videojuego::class, Partida::class, JuegoCatalogo::class, PublicacionGuardada::class],
-    version = 8,
+    version = 10,
     exportSchema = false
 )
 abstract class VideojuegoDatabase : RoomDatabase() {
@@ -116,8 +116,20 @@ abstract class VideojuegoDatabase : RoomDatabase() {
          * Migración Versión 5 a 6: Añade la columna `userId` para aislar las bibliotecas personales por cuenta de usuario.
          */
         private val MIGRATION_5_6 = object : Migration(5, 6) {
+
             override fun migrate(db: SupportSQLiteDatabase) {
-                db.execSQL("ALTER TABLE videojuegos ADD COLUMN userId TEXT NOT NULL DEFAULT ''")
+
+                db.execSQL(
+                    "ALTER TABLE videojuegos ADD COLUMN userId TEXT NOT NULL DEFAULT ''"
+                )
+
+                db.execSQL(
+                    """
+            CREATE INDEX IF NOT EXISTS
+            index_videojuegos_userId
+            ON videojuegos(userId)
+            """.trimIndent()
+                )
             }
         }
 
@@ -126,15 +138,20 @@ abstract class VideojuegoDatabase : RoomDatabase() {
          */
         private val MIGRATION_6_7 = object : Migration(6, 7) {
             override fun migrate(db: SupportSQLiteDatabase) {
+
+                db.execSQL("DROP TABLE IF EXISTS posts_guardados")
+
                 db.execSQL(
-                    """CREATE TABLE IF NOT EXISTS posts_guardados (
-                        id TEXT NOT NULL PRIMARY KEY,
-                        autorNombre TEXT NOT NULL,
-                        texto TEXT NOT NULL,
-                        imagenUrl TEXT,
-                        juegoVinculado TEXT,
-                        fecha INTEGER NOT NULL
-                    )""".trimIndent()
+                    """
+            CREATE TABLE posts_guardados (
+                id TEXT NOT NULL PRIMARY KEY,
+                autorNombre TEXT NOT NULL,
+                texto TEXT NOT NULL,
+                imagenUrl TEXT,
+                juegoVinculado TEXT,
+                fecha INTEGER NOT NULL
+            )
+            """.trimIndent()
                 )
             }
         }
@@ -149,6 +166,138 @@ abstract class VideojuegoDatabase : RoomDatabase() {
         }
 
         /**
+         * Migración Versión 8 a 9: Crea el índice para la columna `userId` en la tabla `videojuegos`.
+         */
+        private val MIGRATION_8_9 = object : Migration(8, 9) {
+
+            override fun migrate(db: SupportSQLiteDatabase) {
+
+                db.execSQL(
+                    """
+            CREATE INDEX IF NOT EXISTS
+            index_videojuegos_userId
+            ON videojuegos(userId)
+            """.trimIndent()
+                )
+            }
+        }
+
+        /**
+         * Migración 9 a 10:
+         * Repara posts_guardados sin eliminar la tabla antigua.
+         *
+         * - Renombra la tabla defectuosa para conservarla como respaldo.
+         * - Crea posts_guardados con la estructura esperada por Room.
+         * - Copia los registros si la tabla antigua contiene las columnas
+         *   necesarias para recuperar las publicaciones.
+         */
+        private val MIGRATION_9_10 = object : Migration(9, 10) {
+
+            override fun migrate(db: SupportSQLiteDatabase) {
+
+                val tablaOriginal = "posts_guardados"
+
+                // Comprueba si existe la tabla original.
+                val existeTabla = db.query(
+                    """
+            SELECT name
+            FROM sqlite_master
+            WHERE type = 'table'
+            AND name = '$tablaOriginal'
+            """.trimIndent()
+                ).use { it.moveToFirst() }
+
+                // Si no existe, simplemente se creará correctamente.
+                val columnasOriginales = mutableSetOf<String>()
+
+                if (existeTabla) {
+                    db.query("PRAGMA table_info(posts_guardados)").use { cursor ->
+                        val indiceNombre = cursor.getColumnIndexOrThrow("name")
+
+                        while (cursor.moveToNext()) {
+                            columnasOriginales.add(
+                                cursor.getString(indiceNombre)
+                            )
+                        }
+                    }
+                }
+
+                // Busca un nombre libre para conservar la tabla antigua.
+                var nombreRespaldo = "posts_guardados_respaldo_v9"
+                var numeroRespaldo = 1
+
+                while (
+                    db.query(
+                        """
+                SELECT name
+                FROM sqlite_master
+                WHERE type = 'table'
+                AND name = '$nombreRespaldo'
+                """.trimIndent()
+                    ).use { it.moveToFirst() }
+                ) {
+                    nombreRespaldo =
+                        "posts_guardados_respaldo_v9_$numeroRespaldo"
+                    numeroRespaldo++
+                }
+
+                // Conserva la tabla original, sin eliminarla.
+                if (existeTabla) {
+                    db.execSQL(
+                        "ALTER TABLE posts_guardados RENAME TO `$nombreRespaldo`"
+                    )
+                }
+
+                // Crea la tabla nueva con la estructura exacta de Room.
+                db.execSQL(
+                    """
+            CREATE TABLE posts_guardados (
+                id TEXT NOT NULL PRIMARY KEY,
+                autorNombre TEXT NOT NULL,
+                texto TEXT NOT NULL,
+                imagenUrl TEXT,
+                juegoVinculado TEXT,
+                fecha INTEGER NOT NULL
+            )
+            """.trimIndent()
+                )
+
+                // Solo copia registros si existen las columnas obligatorias.
+                val columnasObligatorias = setOf(
+                    "id",
+                    "autorNombre",
+                    "texto",
+                    "fecha"
+                )
+
+                if (
+                    existeTabla &&
+                    columnasOriginales.containsAll(columnasObligatorias)
+                ) {
+                    val columnasCopiables = listOf(
+                        "id",
+                        "autorNombre",
+                        "texto",
+                        "imagenUrl",
+                        "juegoVinculado",
+                        "fecha"
+                    ).filter { it in columnasOriginales }
+
+                    val listaColumnas = columnasCopiables.joinToString(", ")
+
+                    db.execSQL(
+                        """
+                INSERT OR IGNORE INTO posts_guardados ($listaColumnas)
+                SELECT $listaColumnas
+                FROM `$nombreRespaldo`
+                """.trimIndent()
+                    )
+                }
+            }
+        }
+
+
+        /**
          * Retorna la instancia activa Singleton de la base de datos de la aplicación.
          *
          * @param context Contexto de la aplicación para construir la base de datos en almacenamiento interno.
@@ -160,8 +309,7 @@ abstract class VideojuegoDatabase : RoomDatabase() {
                 VideojuegoDatabase::class.java,
                 "zonajuegos_database"
             )
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8)
-                .fallbackToDestructiveMigration(true)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10)
                 .build()
                 .also { INSTANCE = it }
         }

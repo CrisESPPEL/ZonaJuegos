@@ -305,7 +305,9 @@ class ColeccionFragment : Fragment() {
     }
 
     override fun onDestroyView() {
-        super.onDestroyView()
+        busquedaJob?.cancel()
+        busquedaJob = null
         _binding = null
+        super.onDestroyView()
     }
 }
