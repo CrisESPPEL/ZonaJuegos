@@ -15,30 +15,33 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import com.example.zonajuegos.R
+import com.example.zonajuegos.data.repository.AppDependencies
 import com.example.zonajuegos.data.repository.BibliotecaDependencies
+import com.example.zonajuegos.ui.AuthViewModel
 import com.example.zonajuegos.ui.BibliotecaViewModel
 import com.example.zonajuegos.ui.LoginActivity
-import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.firestore.FirebaseFirestore
+import com.example.zonajuegos.ui.SocialViewModel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
-/**
- * Fragmento de Perfil de Usuario y Ajustes de Cuenta (Fase 1 del Proyecto Final).
- * Permite visualizar y editar el nombre y la descripción del usuario en Firestore.
- */
 class PerfilFragment : Fragment() {
 
+    private lateinit var socialViewModel: SocialViewModel
+    private lateinit var authViewModel: AuthViewModel
     private lateinit var bibliotecaViewModel: BibliotecaViewModel
+
     private lateinit var tvAvatar: TextView
     private lateinit var tvNombre: TextView
     private lateinit var tvCorreo: TextView
     private lateinit var tvDescripcion: TextView
     private lateinit var tvTotalJuegos: TextView
     private lateinit var tvCompletados: TextView
+
     private lateinit var switchNotificaciones: Switch
     private lateinit var switchVibracion: Switch
 
@@ -46,104 +49,196 @@ class PerfilFragment : Fragment() {
         inflater: LayoutInflater,
         container: ViewGroup?,
         savedInstanceState: Bundle?
-    ): View? {
-        return inflater.inflate(R.layout.activity_perfil, container, false)
+    ): View {
+        return inflater.inflate(
+            R.layout.activity_perfil,
+            container,
+            false
+        )
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
-        initViewModel()
+        initViewModels()
         initViews(view)
-        cargarDatosUsuario()
+        observarEstados()
+
+        socialViewModel.cargarMiPerfil()
         cargarEstadisticas()
     }
 
-    private fun initViewModel() {
+    private fun initViewModels() {
+        socialViewModel = ViewModelProvider(
+            this,
+            SocialViewModel.Factory(
+                AppDependencies.social(
+                    requireContext().applicationContext
+                )
+            )
+        )[SocialViewModel::class.java]
+
+        authViewModel = ViewModelProvider(
+            this,
+            AuthViewModel.Factory(AppDependencies.auth())
+        )[AuthViewModel::class.java]
+
         bibliotecaViewModel = ViewModelProvider(
             this,
-            BibliotecaViewModel.Factory(BibliotecaDependencies.repository(requireContext().applicationContext))
+            BibliotecaViewModel.Factory(
+                BibliotecaDependencies.repository(
+                    requireContext().applicationContext
+                )
+            )
         )[BibliotecaViewModel::class.java]
     }
 
     private fun initViews(view: View) {
-        view.findViewById<Button>(R.id.btnVolverPerfil)?.visibility = View.GONE
+        view.findViewById<Button>(R.id.btnVolverPerfil)
+            ?.visibility = View.GONE
+
         tvAvatar = view.findViewById(R.id.tvAvatarPerfil)
         tvNombre = view.findViewById(R.id.tvNombrePerfil)
         tvCorreo = view.findViewById(R.id.tvCorreoPerfil)
         tvDescripcion = view.findViewById(R.id.tvDescripcionPerfil)
         tvTotalJuegos = view.findViewById(R.id.tvPerfilTotalJuegos)
         tvCompletados = view.findViewById(R.id.tvPerfilCompletados)
-        switchNotificaciones = view.findViewById(R.id.switchNotificaciones)
-        switchVibracion = view.findViewById(R.id.switchVibracion)
 
-        val prefs = requireContext().getSharedPreferences("ajustes_usuario", Context.MODE_PRIVATE)
-        switchNotificaciones.isChecked = prefs.getBoolean("notificaciones", true)
-        switchVibracion.isChecked = prefs.getBoolean("vibracion", true)
+        switchNotificaciones =
+            view.findViewById(R.id.switchNotificaciones)
 
-        switchNotificaciones.setOnCheckedChangeListener { _, isChecked ->
-            prefs.edit().putBoolean("notificaciones", isChecked).apply()
-            Toast.makeText(requireContext(), if (isChecked) "Notificaciones activadas" else "Notificaciones desactivadas", Toast.LENGTH_SHORT).show()
+        switchVibracion =
+            view.findViewById(R.id.switchVibracion)
+
+        val prefs = requireContext().getSharedPreferences(
+            "ajustes_usuario",
+            Context.MODE_PRIVATE
+        )
+
+        switchNotificaciones.isChecked =
+            prefs.getBoolean("notificaciones", true)
+
+        switchVibracion.isChecked =
+            prefs.getBoolean("vibracion", true)
+
+        switchNotificaciones.setOnCheckedChangeListener { _, activado ->
+            prefs.edit()
+                .putBoolean("notificaciones", activado)
+                .apply()
+
+            Toast.makeText(
+                requireContext(),
+                if (activado) "Notificaciones activadas"
+                else "Notificaciones desactivadas",
+                Toast.LENGTH_SHORT
+            ).show()
         }
 
-        switchVibracion.setOnCheckedChangeListener { _, isChecked ->
-            prefs.edit().putBoolean("vibracion", isChecked).apply()
-            Toast.makeText(requireContext(), if (isChecked) "Vibración activada" else "Vibración desactivada", Toast.LENGTH_SHORT).show()
+        switchVibracion.setOnCheckedChangeListener { _, activado ->
+            prefs.edit()
+                .putBoolean("vibracion", activado)
+                .apply()
+
+            Toast.makeText(
+                requireContext(),
+                if (activado) "Vibración activada"
+                else "Vibración desactivada",
+                Toast.LENGTH_SHORT
+            ).show()
         }
 
-        view.findViewById<Button>(R.id.btnEditarPerfil).setOnClickListener {
-            mostrarDialogoEditarPerfil()
-        }
+        view.findViewById<Button>(R.id.btnEditarPerfil)
+            .setOnClickListener {
+                mostrarDialogoEditarPerfil()
+            }
 
-        view.findViewById<Button>(R.id.btnCambiarCuentaPerfil).setOnClickListener {
-            confirmarCambiarCuenta()
-        }
+        view.findViewById<Button>(R.id.btnCambiarCuentaPerfil)
+            .setOnClickListener {
+                confirmarCambiarCuenta()
+            }
 
-        view.findViewById<Button>(R.id.btnCerrarSesionPerfil).setOnClickListener {
-            confirmarCierreSesion()
-        }
+        view.findViewById<Button>(R.id.btnCerrarSesionPerfil)
+            .setOnClickListener {
+                confirmarCierreSesion()
+            }
 
-        view.findViewById<Button>(R.id.btnBorrarCuentaPerfil).setOnClickListener {
-            confirmarBorrarCuenta()
-        }
+        view.findViewById<Button>(R.id.btnBorrarCuentaPerfil)
+            .setOnClickListener {
+                confirmarBorrarCuenta()
+            }
     }
 
-    private fun cargarDatosUsuario() {
-        val usuario = FirebaseAuth.getInstance().currentUser
-        if (usuario == null) {
-            volverAlLogin()
-            return
-        }
+    private fun observarEstados() {
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(
+                Lifecycle.State.STARTED
+            ) {
+                launch {
+                    socialViewModel.perfil.collect { estado ->
 
-        val correo = usuario.email ?: "usuario@zonajuegos.com"
-        tvCorreo.text = correo
-        val inicial = correo.firstOrNull()?.uppercaseChar()?.toString() ?: "U"
-        tvAvatar.text = inicial
-        tvNombre.text = correo.substringBefore("@")
-        tvDescripcion.text = "Jugador de ZonaJuegos"
+                        estado.perfil?.let { perfil ->
+                            tvNombre.text = perfil.nombre
+                            tvDescripcion.text = perfil.descripcion
 
-        FirebaseFirestore.getInstance()
-            .collection("usuarios")
-            .document(usuario.uid)
-            .get()
-            .addOnSuccessListener { documento ->
-                if (documento.exists()) {
-                    val nombre = documento.getString("nombre")
-                        ?.takeIf { it.isNotBlank() }
-                        ?: correo.substringBefore("@")
-                    val desc = documento.getString("descripcion")
-                        ?.takeIf { it.isNotBlank() }
-                        ?: "Jugador de ZonaJuegos"
+                            tvAvatar.text = perfil.nombre
+                                .firstOrNull()
+                                ?.uppercaseChar()
+                                ?.toString() ?: "U"
+                        }
 
-                    tvNombre.text = nombre
-                    tvDescripcion.text = desc
-                    tvAvatar.text = nombre.firstOrNull()?.uppercaseChar()?.toString() ?: "U"
+                        tvCorreo.text = estado.correo
+
+                        estado.error?.let {
+                            Toast.makeText(
+                                requireContext(),
+                                it,
+                                Toast.LENGTH_SHORT
+                            ).show()
+                        }
+
+                        estado.mensaje?.let {
+                            Toast.makeText(
+                                requireContext(),
+                                it,
+                                Toast.LENGTH_SHORT
+                            ).show()
+
+                            socialViewModel.limpiarMensajePerfil()
+                        }
+                    }
+                }
+
+                launch {
+                    authViewModel.estado.collect { estado ->
+
+                        estado.error?.let {
+                            Toast.makeText(
+                                requireContext(),
+                                it,
+                                Toast.LENGTH_LONG
+                            ).show()
+
+                            authViewModel.limpiarEstado()
+                        }
+
+                        if (estado.cuentaEliminada) {
+                            Toast.makeText(
+                                requireContext(),
+                                "Cuenta eliminada correctamente.",
+                                Toast.LENGTH_LONG
+                            ).show()
+
+                            volverAlLogin()
+                        }
+                    }
                 }
             }
+        }
     }
 
     private fun mostrarDialogoEditarPerfil() {
         val contexto = requireContext()
+
         val layout = LinearLayout(contexto).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(40, 30, 40, 10)
@@ -154,57 +249,80 @@ class PerfilFragment : Fragment() {
             setText(tvNombre.text.toString())
             setTextColor(Color.WHITE)
             setHintTextColor(Color.GRAY)
+            maxLines = 1
         }
 
-        val inputDesc = EditText(contexto).apply {
+        val inputDescripcion = EditText(contexto).apply {
             hint = "Biografía o descripción"
             setText(tvDescripcion.text.toString())
             setTextColor(Color.WHITE)
             setHintTextColor(Color.GRAY)
+            minLines = 2
+            maxLines = 4
         }
 
         layout.addView(inputNombre)
-        layout.addView(inputDesc)
+        layout.addView(inputDescripcion)
 
-        AlertDialog.Builder(contexto)
+        val dialog = AlertDialog.Builder(contexto)
             .setTitle("Editar perfil")
             .setView(layout)
-            .setPositiveButton("Guardar") { _, _ ->
-                val nuevoNombre = inputNombre.text.toString().trim()
-                val nuevaDesc = inputDesc.text.toString().trim()
-
-                val usuario = FirebaseAuth.getInstance().currentUser ?: return@setPositiveButton
-                val actualizaciones = mapOf(
-                    "nombre" to nuevoNombre,
-                    "descripcion" to nuevaDesc
-                )
-
-                FirebaseFirestore.getInstance().collection("usuarios")
-                    .document(usuario.uid)
-                    .update(actualizaciones)
-                    .addOnSuccessListener {
-                        Toast.makeText(contexto, "Perfil actualizado con éxito", Toast.LENGTH_SHORT).show()
-                        cargarDatosUsuario()
-                    }
-                    .addOnFailureListener {
-                        Toast.makeText(contexto, "Error al actualizar el perfil", Toast.LENGTH_SHORT).show()
-                    }
-            }
+            .setPositiveButton("Guardar", null)
             .setNegativeButton("Cancelar", null)
-            .show()
+            .create()
+
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+                .setOnClickListener {
+
+                    val nombre = inputNombre.text.toString().trim()
+                    val descripcion =
+                        inputDescripcion.text.toString().trim()
+
+                    if (nombre.length !in 2..30) {
+                        inputNombre.error =
+                            "El nombre debe tener entre 2 y 30 caracteres."
+                        return@setOnClickListener
+                    }
+
+                    if (descripcion.length > 160) {
+                        inputDescripcion.error =
+                            "Máximo 160 caracteres."
+                        return@setOnClickListener
+                    }
+
+                    socialViewModel.guardarPerfil(
+                        nombre = nombre,
+                        descripcion = descripcion
+                    )
+
+                    dialog.dismiss()
+                }
+        }
+
+        dialog.show()
     }
 
     private fun cargarEstadisticas() {
         viewLifecycleOwner.lifecycleScope.launch {
             try {
                 val listaJuegos = bibliotecaViewModel.juegos.first()
+
                 val total = listaJuegos.size
-                val completados = listaJuegos.count { it.estado == "Completado" || it.estado == "Todos los logros conseguidos" }
+                val completados = listaJuegos.count {
+                    it.estado == "Completado" ||
+                            it.estado == "Todos los logros conseguidos"
+                }
+
                 tvTotalJuegos.text = total.toString()
                 tvCompletados.text = completados.toString()
+
             } catch (_: Exception) {
-                tvTotalJuegos.text = "0"
-                tvCompletados.text = "0"
+                Toast.makeText(
+                    requireContext(),
+                    "No se pudieron cargar las estadísticas.",
+                    Toast.LENGTH_SHORT
+                ).show()
             }
         }
     }
@@ -212,10 +330,11 @@ class PerfilFragment : Fragment() {
     private fun confirmarCambiarCuenta() {
         AlertDialog.Builder(requireContext())
             .setTitle("Cambiar de cuenta")
-            .setMessage("¿Deseas cerrar la sesión actual para iniciar sesión con otra cuenta?")
+            .setMessage(
+                "¿Deseas cerrar la sesión actual para iniciar sesión con otra cuenta?"
+            )
             .setPositiveButton("Sí, cambiar") { _, _ ->
-                FirebaseAuth.getInstance().signOut()
-                volverAlLogin()
+                cerrarSesion()
             }
             .setNegativeButton("Cancelar", null)
             .show()
@@ -224,51 +343,43 @@ class PerfilFragment : Fragment() {
     private fun confirmarCierreSesion() {
         AlertDialog.Builder(requireContext())
             .setTitle("Cerrar sesión")
-            .setMessage("¿Estás seguro de que deseas cerrar sesión de tu cuenta?")
+            .setMessage(
+                "¿Estás seguro de que deseas cerrar sesión de tu cuenta?"
+            )
             .setPositiveButton("Sí, salir") { _, _ ->
-                FirebaseAuth.getInstance().signOut()
-                volverAlLogin()
+                cerrarSesion()
             }
             .setNegativeButton("Cancelar", null)
             .show()
+    }
+
+    private fun cerrarSesion() {
+        authViewModel.cerrarSesion()
+        volverAlLogin()
     }
 
     private fun confirmarBorrarCuenta() {
         AlertDialog.Builder(requireContext())
             .setTitle("Borrar cuenta permanentemente")
-            .setMessage("Esta acción eliminará tu perfil de Firestore y tu cuenta de usuario de forma irreversible. ¿Estás completamente seguro?")
+            .setMessage(
+                "Esta acción eliminará tu perfil y tu cuenta de usuario. ¿Estás seguro?"
+            )
             .setPositiveButton("Sí, borrar cuenta") { _, _ ->
-                borrarCuentaDefinitiva()
+                authViewModel.borrarCuenta()
             }
             .setNegativeButton("Cancelar", null)
             .show()
     }
 
-    private fun borrarCuentaDefinitiva() {
-        val usuario = FirebaseAuth.getInstance().currentUser ?: return
-        val uid = usuario.uid
-
-        FirebaseFirestore.getInstance().collection("usuarios").document(uid).delete()
-            .addOnSuccessListener {
-                usuario.delete().addOnCompleteListener { task ->
-                    if (task.isSuccessful) {
-                        Toast.makeText(requireContext(), "Cuenta eliminada correctamente.", Toast.LENGTH_LONG).show()
-                        volverAlLogin()
-                    } else {
-                        Toast.makeText(requireContext(), "No se pudo eliminar la cuenta. Es posible que debas iniciar sesión de nuevo por seguridad.", Toast.LENGTH_LONG).show()
-                    }
-                }
-            }
-            .addOnFailureListener {
-                Toast.makeText(requireContext(), "Error al eliminar el perfil en Firestore.", Toast.LENGTH_LONG).show()
-            }
-    }
-
     private fun volverAlLogin() {
-        val intent = Intent(requireContext(), LoginActivity::class.java).apply {
+        val intent = Intent(
+            requireContext(),
+            LoginActivity::class.java
+        ).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or
                     Intent.FLAG_ACTIVITY_CLEAR_TASK
         }
+
         startActivity(intent)
         activity?.finish()
     }

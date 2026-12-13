@@ -10,22 +10,18 @@ import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import com.example.zonajuegos.R
-import com.google.firebase.FirebaseNetworkException
-import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.auth.FirebaseAuthException
+import com.example.zonajuegos.data.repository.AppDependencies
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.tasks.await
 
-/**
- * Pantalla de autenticación de usuarios mediante Firebase Authentication.
- *
- * Valida los datos de entrada, gestiona las excepciones de autenticación y redirige a [MainActivity].
- */
 class LoginActivity : AppCompatActivity() {
 
-    private lateinit var auth: FirebaseAuth
+    private lateinit var authViewModel: AuthViewModel
+
     private lateinit var etCorreo: EditText
     private lateinit var etContrasena: EditText
     private lateinit var btnIniciarSesion: Button
@@ -34,22 +30,23 @@ class LoginActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        auth = FirebaseAuth.getInstance()
+        authViewModel = ViewModelProvider(
+            this,
+            AuthViewModel.Factory(AppDependencies.auth())
+        )[AuthViewModel::class.java]
 
-        // Si ya existe un usuario autenticado activo en Firebase, se redirige inmediatamente.
-        if (auth.currentUser != null) {
+        if (authViewModel.haySesion) {
             abrirPantallaPrincipal()
             return
         }
 
         setContentView(R.layout.activity_login)
+
         initViews()
         setupListeners()
+        observarEstado()
     }
 
-    /**
-     * Inicializa las referencias a los controles XML de la interfaz.
-     */
     private fun initViews() {
         etCorreo = findViewById(R.id.etCorreoLogin)
         etContrasena = findViewById(R.id.etContrasenaLogin)
@@ -57,22 +54,19 @@ class LoginActivity : AppCompatActivity() {
         progressLogin = findViewById(R.id.progressLogin)
     }
 
-    /**
-     * Establece los escuchadores de eventos para la interacción del usuario.
-     */
     private fun setupListeners() {
         btnIniciarSesion.setOnClickListener {
             iniciarSesion()
         }
 
-        findViewById<TextView>(R.id.tvIrARegistro).setOnClickListener {
-            startActivity(Intent(this, RegistroActivity::class.java))
-        }
+        findViewById<TextView>(R.id.tvIrARegistro)
+            .setOnClickListener {
+                startActivity(
+                    Intent(this, RegistroActivity::class.java)
+                )
+            }
     }
 
-    /**
-     * Valida el formulario de entrada e inicia la autenticación asíncrona no bloqueante con Corrutinas y Firebase.
-     */
     private fun iniciarSesion() {
         val correo = etCorreo.text.toString().trim()
         val contrasena = etContrasena.text.toString()
@@ -95,56 +89,45 @@ class LoginActivity : AppCompatActivity() {
             return
         }
 
-        mostrarCarga(true)
+        authViewModel.iniciarSesion(correo, contrasena)
+    }
 
+    private fun observarEstado() {
         lifecycleScope.launch {
-            try {
-                auth.signInWithEmailAndPassword(correo, contrasena).await()
-                abrirPantallaPrincipal()
-            } catch (error: Exception) {
-                mostrarCarga(false)
-                Toast.makeText(
-                    this@LoginActivity,
-                    mensajeErrorLogin(error),
-                    Toast.LENGTH_LONG
-                ).show()
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                authViewModel.estado.collect { estado ->
+
+                    progressLogin.visibility =
+                        if (estado.cargando) View.VISIBLE
+                        else View.GONE
+
+                    btnIniciarSesion.isEnabled = !estado.cargando
+                    etCorreo.isEnabled = !estado.cargando
+                    etContrasena.isEnabled = !estado.cargando
+
+                    if (estado.completado) {
+                        abrirPantallaPrincipal()
+                    }
+
+                    estado.error?.let {
+                        Toast.makeText(
+                            this@LoginActivity,
+                            it,
+                            Toast.LENGTH_LONG
+                        ).show()
+
+                        authViewModel.limpiarEstado()
+                    }
+                }
             }
         }
     }
 
-    /**
-     * Conmuta la visibilidad del componente de carga y el estado del botón.
-     */
-    private fun mostrarCarga(cargando: Boolean) {
-        progressLogin.visibility = if (cargando) View.VISIBLE else View.GONE
-        btnIniciarSesion.isEnabled = !cargando
-    }
-
-    /**
-     * Mapea las excepciones de Firebase Auth a mensajes amigables y localizados en español.
-     */
-    private fun mensajeErrorLogin(error: Exception): String {
-        return when {
-            error is FirebaseNetworkException ->
-                "No hay conexión. Comprueba Internet e inténtalo de nuevo."
-
-            error is FirebaseAuthException &&
-                    error.errorCode == "ERROR_TOO_MANY_REQUESTS" ->
-                "Se han realizado demasiados intentos. Prueba más tarde."
-
-            error is FirebaseAuthException ->
-                "Correo o contraseña incorrectos."
-
-            else ->
-                "No se pudo iniciar sesión. Inténtalo de nuevo."
-        }
-    }
-
-    /**
-     * Redirige a [MainActivity] limpiando la pila de actividades anteriores.
-     */
     private fun abrirPantallaPrincipal() {
-        val intent = Intent(this, MainActivity::class.java).apply {
+        val intent = Intent(
+            this,
+            MainActivity::class.java
+        ).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or
                     Intent.FLAG_ACTIVITY_CLEAR_TASK
         }

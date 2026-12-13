@@ -9,16 +9,15 @@ import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import com.example.zonajuegos.R
 import com.example.zonajuegos.data.entity.MensajeChat
-import com.google.firebase.auth.FirebaseAuth
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-/**
- * Adaptador de [RecyclerView] para mensajes de chat con tipos de vista múltiples (R8).
- * Distingue visualmente mensajes propios (derecha) y ajenos (izquierda).
- */
-class MensajeChatAdapter : ListAdapter<MensajeChat, RecyclerView.ViewHolder>(MensajeDiffCallback()) {
+class MensajeChatAdapter(
+    private val currentUid: String
+) : ListAdapter<MensajeChat, RecyclerView.ViewHolder>(
+    MensajeDiffCallback()
+) {
 
     companion object {
         private const val TYPE_PROPIO = 1
@@ -27,46 +26,94 @@ class MensajeChatAdapter : ListAdapter<MensajeChat, RecyclerView.ViewHolder>(Men
 
     override fun getItemViewType(position: Int): Int {
         val mensaje = getItem(position)
-        val currentUid = FirebaseAuth.getInstance().currentUser?.uid ?: ""
-        return if (mensaje.emisorUid == currentUid) TYPE_PROPIO else TYPE_AJENO
+
+        return if (mensaje.emisorUid == currentUid) {
+            TYPE_PROPIO
+        } else {
+            TYPE_AJENO
+        }
     }
 
-    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
+    override fun onCreateViewHolder(
+        parent: ViewGroup,
+        viewType: Int
+    ): RecyclerView.ViewHolder {
         val inflater = LayoutInflater.from(parent.context)
+
         return if (viewType == TYPE_PROPIO) {
-            val vista = inflater.inflate(R.layout.item_mensaje_propio, parent, false)
+            val vista = inflater.inflate(
+                R.layout.item_mensaje_propio,
+                parent,
+                false
+            )
+
             MensajePropioViewHolder(vista)
         } else {
-            val vista = inflater.inflate(R.layout.item_mensaje_ajeno, parent, false)
+            val vista = inflater.inflate(
+                R.layout.item_mensaje_ajeno,
+                parent,
+                false
+            )
+
             MensajeAjenoViewHolder(vista)
         }
     }
 
-    override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
+    override fun onBindViewHolder(
+        holder: RecyclerView.ViewHolder,
+        position: Int
+    ) {
         val mensaje = getItem(position)
-        val hora = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(mensaje.obtenerFechaLong()))
 
-        if (holder is MensajePropioViewHolder) {
-            holder.tvTexto.text = mensaje.texto
-            holder.tvHora.text = hora
-        } else if (holder is MensajeAjenoViewHolder) {
-            holder.tvTexto.text = mensaje.texto
-            holder.tvHora.text = hora
+        val hora = SimpleDateFormat(
+            "HH:mm",
+            Locale.getDefault()
+        ).format(Date(mensaje.obtenerFechaLong()))
+
+        when (holder) {
+            is MensajePropioViewHolder -> {
+                holder.tvTexto.text = mensaje.texto
+                holder.tvHora.text = hora
+            }
+
+            is MensajeAjenoViewHolder -> {
+                holder.tvTexto.text = mensaje.texto
+                holder.tvHora.text = hora
+            }
         }
     }
 
-    class MensajePropioViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
-        val tvTexto: TextView = itemView.findViewById(R.id.tvTextoMensajePropio)
-        val tvHora: TextView = itemView.findViewById(R.id.tvHoraMensajePropio)
+    class MensajePropioViewHolder(itemView: View) :
+        RecyclerView.ViewHolder(itemView) {
+
+        val tvTexto: TextView =
+            itemView.findViewById(R.id.tvTextoMensajePropio)
+
+        val tvHora: TextView =
+            itemView.findViewById(R.id.tvHoraMensajePropio)
     }
 
-    class MensajeAjenoViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
-        val tvTexto: TextView = itemView.findViewById(R.id.tvTextoMensajeAjeno)
-        val tvHora: TextView = itemView.findViewById(R.id.tvHoraMensajeAjeno)
+    class MensajeAjenoViewHolder(itemView: View) :
+        RecyclerView.ViewHolder(itemView) {
+
+        val tvTexto: TextView =
+            itemView.findViewById(R.id.tvTextoMensajeAjeno)
+
+        val tvHora: TextView =
+            itemView.findViewById(R.id.tvHoraMensajeAjeno)
     }
 
-    class MensajeDiffCallback : DiffUtil.ItemCallback<MensajeChat>() {
-        override fun areItemsTheSame(oldItem: MensajeChat, newItem: MensajeChat): Boolean = oldItem.id == newItem.id
-        override fun areContentsTheSame(oldItem: MensajeChat, newItem: MensajeChat): Boolean = oldItem == newItem
+    class MensajeDiffCallback :
+        DiffUtil.ItemCallback<MensajeChat>() {
+
+        override fun areItemsTheSame(
+            oldItem: MensajeChat,
+            newItem: MensajeChat
+        ): Boolean = oldItem.id == newItem.id
+
+        override fun areContentsTheSame(
+            oldItem: MensajeChat,
+            newItem: MensajeChat
+        ): Boolean = oldItem == newItem
     }
 }
