@@ -20,6 +20,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import java.io.IOException
 import com.example.zonajuegos.data.remote.CloudinaryDataSource
+import com.example.zonajuegos.data.entity.Comentario
 
 @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 class SocialRepository(
@@ -96,6 +97,132 @@ class SocialRepository(
 
         return cargarMiPerfil()
     }
+
+
+    // --------------------------------------------------
+    // FOTO DE PERFIL
+    // --------------------------------------------------
+
+    suspend fun actualizarFotoPerfil(uri: Uri): UsuarioComunidad {
+        val uid = uidActual
+        if (uid.isBlank()) {
+            throw IllegalStateException("No hay una sesión activa.")
+        }
+
+        val mime = appContext.contentResolver.getType(uri).orEmpty()
+        require(mime.startsWith("image/")) {
+            "Selecciona un archivo de imagen válido."
+        }
+
+        val url = cloudinaryDataSource.subirImagen(uri)
+
+        db.collection("usuarios")
+            .document(uid)
+            .update("fotoUrl", url)
+            .await()
+
+        return cargarMiPerfil()
+    }
+
+    // --------------------------------------------------
+    // COMENTARIOS
+    // --------------------------------------------------
+
+    fun observarComentarios(postId: String): Flow<List<Comentario>> =
+        callbackFlow {
+            require(postId.isNotBlank()) {
+                "La publicación no es válida."
+            }
+
+            val listener = db.collection("posts")
+                .document(postId)
+                .collection("comentarios")
+                .orderBy("fechaServer", Query.Direction.ASCENDING)
+                .addSnapshotListener { snapshot, error ->
+
+                    if (error != null) {
+                        close(error)
+                        return@addSnapshotListener
+                    }
+
+                    if (snapshot != null) {
+                        val comentarios = snapshot.documents.mapNotNull { doc ->
+                            doc.toObject(Comentario::class.java)
+                                ?.copy(id = doc.id, postId = postId)
+                        }
+                        trySend(comentarios)
+                    }
+                }
+
+            awaitClose { listener.remove() }
+        }
+
+
+    suspend fun crearComentario(postId: String, texto: String) {
+        val uid = uidActual
+        if (uid.isBlank()) {
+            throw IllegalStateException("No hay una sesión activa.")
+        }
+
+        val textoValidado = texto.trim()
+
+        require(postId.isNotBlank()) {
+            "La publicación no es válida."
+        }
+        require(textoValidado.isNotEmpty()) {
+            "Escribe un comentario."
+        }
+        require(textoValidado.length <= 500) {
+            "El comentario no puede superar los 500 caracteres."
+        }
+
+        val perfil = cargarMiPerfil()
+
+        val comentario = hashMapOf(
+            "postId" to postId,
+            "autorUid" to uid,
+            "autorNombre" to perfil.nombre,
+            "autorFotoUrl" to (perfil.fotoUrl ?: ""),
+            "texto" to textoValidado,
+            "fechaServer" to FieldValue.serverTimestamp()
+        )
+
+        db.collection("posts")
+            .document(postId)
+            .collection("comentarios")
+            .add(comentario)
+            .await()
+    }
+
+
+
+    suspend fun borrarComentario(postId: String, comentarioId: String) {
+        val uid = uidActual
+        if (uid.isBlank()) {
+            throw IllegalStateException("No hay una sesión activa.")
+        }
+
+        val comentarioRef = db.collection("posts")
+            .document(postId)
+            .collection("comentarios")
+            .document(comentarioId)
+
+        val comentario = comentarioRef.get().await()
+
+        if (!comentario.exists()) {
+            throw IOException("El comentario ya no existe.")
+        }
+
+        if (comentario.getString("autorUid") != uid) {
+            throw SecurityException(
+                "Solo puedes borrar tus propios comentarios."
+            )
+        }
+
+        comentarioRef.delete().await()
+    }
+
+
 
     // --------------------------------------------------
     // PUBLICACIONES

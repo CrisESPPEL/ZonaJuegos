@@ -30,7 +30,8 @@ data class Publicacion(
     val juegoVinculado: String? = null,
     val fechaServer: Any? = null,
     val likesCount: Long = 0L,
-    val likesArray: List<String> = emptyList()
+    val likesArray: List<String> = emptyList(),
+    val comentariosCount: Long = 0L
 ) {
     fun obtenerFechaLong(): Long {
         return when (val f = fechaServer) {

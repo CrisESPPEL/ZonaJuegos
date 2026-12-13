@@ -104,12 +104,15 @@ class PerfilOtroUsuarioActivity : AppCompatActivity() {
             }
     }
 
+
     private fun setupRecyclerView() {
         adaptador = PublicacionAdapter(
             currentUid = socialViewModel.uidActual,
+
             onBorrarClick = { post ->
                 confirmarBorrarPost(post)
             },
+
             onAuthorClick = { uid ->
                 if (uid != targetUid) {
                     val intent = Intent(
@@ -122,14 +125,30 @@ class PerfilOtroUsuarioActivity : AppCompatActivity() {
                     startActivity(intent)
                 }
             },
+
             onLikeClick = { post ->
                 socialViewModel.cambiarLike(post.id)
+            },
+
+            onComentariosClick = { post ->
+                val intent = Intent(
+                    this,
+                    ComentariosActivity::class.java
+                ).apply {
+                    putExtra(
+                        ComentariosActivity.EXTRA_POST_ID,
+                        post.id
+                    )
+                }
+
+                startActivity(intent)
             }
         )
 
         rvPosts.layoutManager = LinearLayoutManager(this)
         rvPosts.adapter = adaptador
     }
+
 
     private fun observarEstado() {
         lifecycleScope.launch {

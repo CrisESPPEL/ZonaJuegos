@@ -1,18 +1,22 @@
+
 package com.example.zonajuegos.ui.fragment
 
 import android.content.Context
 import android.content.Intent
 import android.graphics.Color
+import android.net.Uri
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
 import android.widget.EditText
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.Switch
 import android.widget.TextView
 import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.Lifecycle
@@ -24,6 +28,7 @@ import com.example.zonajuegos.data.repository.AppDependencies
 import com.example.zonajuegos.data.repository.BibliotecaDependencies
 import com.example.zonajuegos.ui.AuthViewModel
 import com.example.zonajuegos.ui.BibliotecaViewModel
+import com.example.zonajuegos.util.ImageLoader
 import com.example.zonajuegos.ui.LoginActivity
 import com.example.zonajuegos.ui.SocialViewModel
 import kotlinx.coroutines.flow.first
@@ -35,7 +40,7 @@ class PerfilFragment : Fragment() {
     private lateinit var authViewModel: AuthViewModel
     private lateinit var bibliotecaViewModel: BibliotecaViewModel
 
-    private lateinit var tvAvatar: TextView
+    private lateinit var ivFotoPerfil: ImageView
     private lateinit var tvNombre: TextView
     private lateinit var tvCorreo: TextView
     private lateinit var tvDescripcion: TextView
@@ -44,6 +49,17 @@ class PerfilFragment : Fragment() {
 
     private lateinit var switchNotificaciones: Switch
     private lateinit var switchVibracion: Switch
+
+    private val selectorImagen =
+        registerForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
+            uri?.let { imagen ->
+                // Vista previa inmediata de la imagen seleccionada.
+                ivFotoPerfil.setImageURI(imagen)
+
+                // Sube la imagen a Cloudinary y actualiza el perfil.
+                socialViewModel.cambiarFotoPerfil(imagen)
+            }
+        }
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -97,7 +113,7 @@ class PerfilFragment : Fragment() {
         view.findViewById<Button>(R.id.btnVolverPerfil)
             ?.visibility = View.GONE
 
-        tvAvatar = view.findViewById(R.id.tvAvatarPerfil)
+        ivFotoPerfil = view.findViewById(R.id.ivFotoPerfil)
         tvNombre = view.findViewById(R.id.tvNombrePerfil)
         tvCorreo = view.findViewById(R.id.tvCorreoPerfil)
         tvDescripcion = view.findViewById(R.id.tvDescripcionPerfil)
@@ -109,6 +125,11 @@ class PerfilFragment : Fragment() {
 
         switchVibracion =
             view.findViewById(R.id.switchVibracion)
+
+        view.findViewById<Button>(R.id.btnCambiarFotoPerfil)
+            .setOnClickListener {
+                selectorImagen.launch("image/*")
+            }
 
         val prefs = requireContext().getSharedPreferences(
             "ajustes_usuario",
@@ -180,26 +201,29 @@ class PerfilFragment : Fragment() {
                             tvNombre.text = perfil.nombre
                             tvDescripcion.text = perfil.descripcion
 
-                            tvAvatar.text = perfil.nombre
-                                .firstOrNull()
-                                ?.uppercaseChar()
-                                ?.toString() ?: "U"
+                            val fotoUrl = perfil.fotoUrl
+
+                            if (!fotoUrl.isNullOrBlank()) {
+                                ImageLoader.load(ivFotoPerfil, fotoUrl)
+                            } else {
+                                ivFotoPerfil.setImageDrawable(null)
+                            }
                         }
 
                         tvCorreo.text = estado.correo
 
-                        estado.error?.let {
+                        estado.error?.let { error ->
                             Toast.makeText(
                                 requireContext(),
-                                it,
+                                error,
                                 Toast.LENGTH_SHORT
                             ).show()
                         }
 
-                        estado.mensaje?.let {
+                        estado.mensaje?.let { mensaje ->
                             Toast.makeText(
                                 requireContext(),
-                                it,
+                                mensaje,
                                 Toast.LENGTH_SHORT
                             ).show()
 
@@ -211,10 +235,10 @@ class PerfilFragment : Fragment() {
                 launch {
                     authViewModel.estado.collect { estado ->
 
-                        estado.error?.let {
+                        estado.error?.let { error ->
                             Toast.makeText(
                                 requireContext(),
-                                it,
+                                error,
                                 Toast.LENGTH_LONG
                             ).show()
 

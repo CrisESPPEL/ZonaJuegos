@@ -27,6 +27,7 @@ import com.example.zonajuegos.data.entity.Videojuego
 import com.example.zonajuegos.data.repository.AppDependencies
 import com.example.zonajuegos.data.repository.BibliotecaDependencies
 import com.example.zonajuegos.ui.BibliotecaViewModel
+import com.example.zonajuegos.ui.ComentariosActivity
 import com.example.zonajuegos.ui.PerfilOtroUsuarioActivity
 import com.example.zonajuegos.ui.SocialViewModel
 import com.example.zonajuegos.ui.MainActivity
@@ -144,24 +145,34 @@ class ComunidadFragment : Fragment() {
     private fun setupRecyclerView() {
         adaptador = PublicacionAdapter(
             currentUid = socialViewModel.uidActual,
+
             onBorrarClick = { post ->
                 confirmarBorrarPost(post)
             },
-            onAuthorClick = { autorUid ->
+
+            onAuthorClick = { uid ->
                 val intent = Intent(
                     requireContext(),
                     PerfilOtroUsuarioActivity::class.java
-                ).apply {
-                    putExtra(
-                        PerfilOtroUsuarioActivity.EXTRA_USER_UID,
-                        autorUid
-                    )
-                }
-
+                )
+                intent.putExtra("usuario_uid", uid)
                 startActivity(intent)
             },
+
             onLikeClick = { post ->
                 socialViewModel.cambiarLike(post.id)
+            },
+
+            onComentariosClick = { post ->
+                val intent = Intent(
+                    requireContext(),
+                    ComentariosActivity::class.java
+                )
+                intent.putExtra(
+                    ComentariosActivity.EXTRA_POST_ID,
+                    post.id
+                )
+                startActivity(intent)
             }
         )
 

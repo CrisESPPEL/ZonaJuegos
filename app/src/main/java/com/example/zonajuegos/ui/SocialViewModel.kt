@@ -4,6 +4,7 @@ import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.example.zonajuegos.data.entity.Comentario
 import com.example.zonajuegos.data.entity.ConversacionResumen
 import com.example.zonajuegos.data.entity.MensajeChat
 import com.example.zonajuegos.data.entity.Publicacion
@@ -61,6 +62,14 @@ data class MensajesUiState(
     val cargando: Boolean = false,
     val enviando: Boolean = false,
     val envioCompletado: Boolean = false,
+    val error: String? = null
+)
+
+data class ComentariosUiState(
+    val postId: String = "",
+    val comentarios: List<Comentario> = emptyList(),
+    val cargando: Boolean = false,
+    val enviando: Boolean = false,
     val error: String? = null
 )
 
@@ -522,6 +531,123 @@ class SocialViewModel(
         conversacionesJob?.cancel()
         conversacionesJob = null
     }
+
+
+    private val _comentarios = MutableStateFlow(ComentariosUiState())
+    val comentarios: StateFlow<ComentariosUiState> =
+        _comentarios.asStateFlow()
+
+    private var comentariosJob: Job? = null
+
+    fun observarComentarios(postId: String) {
+        comentariosJob?.cancel()
+
+        comentariosJob = viewModelScope.launch {
+            _comentarios.value = ComentariosUiState(
+                postId = postId,
+                cargando = true
+            )
+
+            repository.observarComentarios(postId)
+                .catch { error ->
+                    if (error is CancellationException) throw error
+                    _comentarios.update {
+                        it.copy(
+                            cargando = false,
+                            error = error.message
+                                ?: "No se pudieron cargar los comentarios."
+                        )
+                    }
+                }
+                .collect { lista ->
+                    _comentarios.update {
+                        it.copy(
+                            comentarios = lista,
+                            cargando = false,
+                            error = null
+                        )
+                    }
+                }
+        }
+    }
+
+    fun crearComentario(postId: String, texto: String) {
+        viewModelScope.launch {
+            _comentarios.update {
+                it.copy(enviando = true, error = null)
+            }
+
+            try {
+                repository.crearComentario(postId, texto)
+                _comentarios.update {
+                    it.copy(enviando = false)
+                }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                _comentarios.update {
+                    it.copy(
+                        enviando = false,
+                        error = error.message
+                            ?: "No se pudo publicar el comentario."
+                    )
+                }
+            }
+        }
+    }
+
+    fun borrarComentario(postId: String, comentarioId: String) {
+        viewModelScope.launch {
+            try {
+                repository.borrarComentario(postId, comentarioId)
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                _comentarios.update {
+                    it.copy(
+                        error = error.message
+                            ?: "No se pudo borrar el comentario."
+                    )
+                }
+            }
+        }
+    }
+
+    fun cambiarFotoPerfil(uri: Uri) {
+        viewModelScope.launch {
+            _perfil.update {
+                it.copy(guardando = true, error = null, mensaje = null)
+            }
+
+            try {
+                val actualizado = repository.actualizarFotoPerfil(uri)
+                _perfil.update {
+                    it.copy(
+                        perfil = actualizado,
+                        guardando = false,
+                        mensaje = "Foto de perfil actualizada.",
+                        error = null
+                    )
+                }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                _perfil.update {
+                    it.copy(
+                        guardando = false,
+                        error = error.message
+                            ?: "No se pudo actualizar la foto."
+                    )
+                }
+            }
+        }
+    }
+
+    fun detenerObservacionComentarios() {
+        comentariosJob?.cancel()
+        comentariosJob = null
+    }
+
 
     // --------------------------------------------------
     // FACTORY

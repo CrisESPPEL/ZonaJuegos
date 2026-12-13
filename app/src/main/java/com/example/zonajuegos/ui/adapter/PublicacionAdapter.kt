@@ -1,3 +1,4 @@
+
 package com.example.zonajuegos.ui.adapter
 
 import android.view.LayoutInflater
@@ -21,7 +22,8 @@ class PublicacionAdapter(
     private val currentUid: String,
     private val onBorrarClick: (Publicacion) -> Unit,
     private val onAuthorClick: (String) -> Unit,
-    private val onLikeClick: (Publicacion) -> Unit
+    private val onLikeClick: (Publicacion) -> Unit,
+    private val onComentariosClick: (Publicacion) -> Unit
 ) : ListAdapter<Publicacion, PublicacionAdapter.PublicacionViewHolder>(
     PublicacionDiffCallback()
 ) {
@@ -30,6 +32,7 @@ class PublicacionAdapter(
         parent: ViewGroup,
         viewType: Int
     ): PublicacionViewHolder {
+
         val vista = LayoutInflater.from(parent.context)
             .inflate(R.layout.item_publicacion, parent, false)
 
@@ -41,22 +44,24 @@ class PublicacionAdapter(
         position: Int
     ) {
         holder.bind(
-            getItem(position),
-            currentUid,
-            onBorrarClick,
-            onAuthorClick,
-            onLikeClick
+            post = getItem(position),
+            currentUid = currentUid,
+            onBorrarClick = onBorrarClick,
+            onAuthorClick = onAuthorClick,
+            onLikeClick = onLikeClick,
+            onComentariosClick = onComentariosClick
         )
     }
 
     class PublicacionViewHolder(itemView: View) :
         RecyclerView.ViewHolder(itemView) {
 
+        // Cabecera del autor
         private val layoutAutor: View =
             itemView.findViewById(R.id.layoutAutorPost)
 
-        private val tvAvatar: TextView =
-            itemView.findViewById(R.id.tvAvatarAutor)
+        private val ivAvatar: ImageView =
+            itemView.findViewById(R.id.ivAvatarAutor)
 
         private val tvNombre: TextView =
             itemView.findViewById(R.id.tvNombreAutor)
@@ -64,6 +69,7 @@ class PublicacionAdapter(
         private val tvFecha: TextView =
             itemView.findViewById(R.id.tvFechaPost)
 
+        // Contenido de la publicación
         private val tvTexto: TextView =
             itemView.findViewById(R.id.tvTextoPost)
 
@@ -73,6 +79,7 @@ class PublicacionAdapter(
         private val ivImagen: ImageView =
             itemView.findViewById(R.id.ivImagenPost)
 
+        // Botones de interacción
         private val btnBorrar: ImageButton =
             itemView.findViewById(R.id.btnBorrarPost)
 
@@ -82,51 +89,110 @@ class PublicacionAdapter(
         private val tvLikesCount: TextView =
             itemView.findViewById(R.id.tvLikesCount)
 
+        private val btnComentarios: Button =
+            itemView.findViewById(R.id.btnComentariosPost)
+
+        private val tvComentariosCount: TextView =
+            itemView.findViewById(R.id.tvComentariosCount)
+
         fun bind(
             post: Publicacion,
             currentUid: String,
             onBorrarClick: (Publicacion) -> Unit,
             onAuthorClick: (String) -> Unit,
-            onLikeClick: (Publicacion) -> Unit
+            onLikeClick: (Publicacion) -> Unit,
+            onComentariosClick: (Publicacion) -> Unit
         ) {
-            tvNombre.text = post.autorNombre.ifBlank { "Jugador" }
 
-            tvAvatar.text = post.autorNombre
-                .firstOrNull()
-                ?.uppercaseChar()
-                ?.toString() ?: "U"
+            // ------------------------------------------
+            // DATOS DEL AUTOR
+            // ------------------------------------------
 
-            tvTexto.text = post.texto
-
-            tvFecha.text = SimpleDateFormat(
-                "dd MMM yyyy, HH:mm",
-                Locale.getDefault()
-            ).format(Date(post.obtenerFechaLong()))
-
-            if (!post.juegoVinculado.isNullOrBlank()) {
-                tvJuegoVinculado.visibility = View.VISIBLE
-                tvJuegoVinculado.text = "🎮 Juego: ${post.juegoVinculado}"
-            } else {
-                tvJuegoVinculado.visibility = View.GONE
+            tvNombre.text = post.autorNombre.ifBlank {
+                "Jugador"
             }
 
-            if (!post.imagenUrl.isNullOrBlank()) {
-                ivImagen.visibility = View.VISIBLE
-                ImageLoader.load(ivImagen, post.imagenUrl)
+            // Foto de perfil guardada en Cloudinary
+            if (post.autorFotoUrl.isNullOrBlank()) {
+                ivAvatar.setImageResource(
+                    R.drawable.ic_launcher_foreground
+                )
             } else {
-                ivImagen.visibility = View.GONE
+                ImageLoader.load(
+                    ivAvatar,
+                    post.autorFotoUrl
+                )
             }
 
+            // Abrir el perfil del autor
             layoutAutor.setOnClickListener {
                 if (post.autorUid.isNotBlank()) {
                     onAuthorClick(post.autorUid)
                 }
             }
 
-            tvLikesCount.text = "${post.likesCount} me gusta"
+            // ------------------------------------------
+            // FECHA
+            // ------------------------------------------
 
-            val yaDioLike = currentUid.isNotBlank() &&
-                    post.likesArray.contains(currentUid)
+            tvFecha.text = SimpleDateFormat(
+                "dd MMM yyyy, HH:mm",
+                Locale.getDefault()
+            ).format(
+                Date(post.obtenerFechaLong())
+            )
+
+            // ------------------------------------------
+            // TEXTO
+            // ------------------------------------------
+
+            tvTexto.text = post.texto
+
+            // ------------------------------------------
+            // JUEGO VINCULADO
+            // ------------------------------------------
+
+            if (!post.juegoVinculado.isNullOrBlank()) {
+
+                tvJuegoVinculado.visibility = View.VISIBLE
+
+                tvJuegoVinculado.text =
+                    "🎮 Juego: ${post.juegoVinculado}"
+
+            } else {
+
+                tvJuegoVinculado.visibility = View.GONE
+            }
+
+            // ------------------------------------------
+            // IMAGEN DE LA PUBLICACIÓN
+            // ------------------------------------------
+
+            if (!post.imagenUrl.isNullOrBlank()) {
+
+                ivImagen.visibility = View.VISIBLE
+
+                ImageLoader.load(
+                    ivImagen,
+                    post.imagenUrl
+                )
+
+            } else {
+
+                ivImagen.visibility = View.GONE
+                ivImagen.setImageDrawable(null)
+            }
+
+            // ------------------------------------------
+            // ME GUSTA
+            // ------------------------------------------
+
+            tvLikesCount.text =
+                "${post.likesCount} me gusta"
+
+            val yaDioLike =
+                currentUid.isNotBlank() &&
+                        post.likesArray.contains(currentUid)
 
             btnLike.text = if (yaDioLike) {
                 "❤️ Te gusta"
@@ -138,10 +204,24 @@ class PublicacionAdapter(
                 onLikeClick(post)
             }
 
-            // Solo sirve para mostrar u ocultar el botón.
-            // La seguridad real la aplican las reglas de Firestore.
-            val esPropio = currentUid.isNotBlank() &&
-                    currentUid == post.autorUid
+            // ------------------------------------------
+            // COMENTARIOS
+            // ------------------------------------------
+
+            tvComentariosCount.text =
+                post.comentariosCount.toString()
+
+            btnComentarios.setOnClickListener {
+                onComentariosClick(post)
+            }
+
+            // ------------------------------------------
+            // BORRAR PUBLICACIÓN
+            // ------------------------------------------
+
+            val esPropio =
+                currentUid.isNotBlank() &&
+                        currentUid == post.autorUid
 
             btnBorrar.visibility = if (esPropio) {
                 View.VISIBLE
@@ -150,10 +230,16 @@ class PublicacionAdapter(
             }
 
             btnBorrar.setOnClickListener {
-                if (esPropio) onBorrarClick(post)
+                if (esPropio) {
+                    onBorrarClick(post)
+                }
             }
         }
     }
+
+    // ----------------------------------------------
+    // DIFFUTIL
+    // ----------------------------------------------
 
     class PublicacionDiffCallback :
         DiffUtil.ItemCallback<Publicacion>() {
@@ -161,11 +247,15 @@ class PublicacionAdapter(
         override fun areItemsTheSame(
             oldItem: Publicacion,
             newItem: Publicacion
-        ): Boolean = oldItem.id == newItem.id
+        ): Boolean {
+            return oldItem.id == newItem.id
+        }
 
         override fun areContentsTheSame(
             oldItem: Publicacion,
             newItem: Publicacion
-        ): Boolean = oldItem == newItem
+        ): Boolean {
+            return oldItem == newItem
+        }
     }
 }
