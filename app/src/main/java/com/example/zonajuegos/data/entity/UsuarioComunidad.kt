@@ -1,5 +1,6 @@
 package com.example.zonajuegos.data.entity
 
+import com.google.firebase.Timestamp
 import com.google.firebase.firestore.IgnoreExtraProperties
 
 /**
@@ -12,7 +13,7 @@ import com.google.firebase.firestore.IgnoreExtraProperties
  * @property correo Dirección de correo electrónico asociada.
  * @property descripcion Biografía o descripción del perfil de jugador.
  * @property fotoUrl URL de la foto de perfil alojada en Cloudinary.
- * @property fechaRegistro Marca de tiempo Unix de creación de la cuenta.
+ * @property fechaRegistro Marca de tiempo compatible con Timestamp de Firestore o Long.
  */
 @IgnoreExtraProperties
 data class UsuarioComunidad(
@@ -21,5 +22,13 @@ data class UsuarioComunidad(
     val correo: String = "",
     val descripcion: String = "Jugador de ZonaJuegos",
     val fotoUrl: String? = null,
-    val fechaRegistro: Long = System.currentTimeMillis()
-)
+    val fechaRegistro: Any? = null
+) {
+    fun obtenerFechaRegistroLong(): Long {
+        return when (val f = fechaRegistro) {
+            is Timestamp -> f.toDate().time
+            is Number -> f.toLong()
+            else -> System.currentTimeMillis()
+        }
+    }
+}

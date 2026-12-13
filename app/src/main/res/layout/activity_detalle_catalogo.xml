@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Detalle descargable y cacheable; el botón de incorporación crea una fila propia en Room. -->
+<!-- Pantalla de Detalle de Catálogo Online con diseño oscuro optimizado (Tema Oscuro / Dark Gaming UI) -->
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#F4F5FA"
+    android:background="#12151E"
     android:fillViewport="true">
 
     <LinearLayout
@@ -16,20 +16,24 @@
             android:id="@+id/btnVolverDetalleCatalogo"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="‹ Catálogo" />
+            android:background="@drawable/boton_acerca_de"
+            android:text="‹ Catálogo"
+            android:textColor="#F3F4F6" />
 
         <ProgressBar
             android:id="@+id/pbDetalleCatalogo"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_gravity="center_horizontal"
+            android:layout_marginTop="12dp"
             android:visibility="gone" />
 
         <ImageView
             android:id="@+id/ivDetalleCatalogo"
             android:layout_width="match_parent"
             android:layout_height="190dp"
-            android:layout_marginTop="8dp"
+            android:layout_marginTop="12dp"
+            android:background="#232836"
             android:contentDescription="Imagen del juego"
             android:scaleType="centerCrop" />
 
@@ -38,7 +42,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="14dp"
-            android:textColor="#20233A"
+            android:textColor="#F3F4F6"
             android:textSize="24sp"
             android:textStyle="bold" />
 
@@ -46,45 +50,65 @@
             android:id="@+id/tvGeneroDetalleCatalogo"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:paddingTop="6dp" />
+            android:paddingTop="6dp"
+            android:textColor="#06B6D4" />
+
         <TextView
             android:id="@+id/tvPlataformaDetalleCatalogo"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:paddingTop="4dp" />
+            android:paddingTop="4dp"
+            android:textColor="#94A3B8" />
+
         <TextView
             android:id="@+id/tvDescripcionDetalleCatalogo"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
+            android:textColor="#D1D5DB"
             android:textSize="16sp" />
+
         <TextView
             android:id="@+id/tvDesarrolladorDetalleCatalogo"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="12dp" />
+            android:layout_marginTop="12dp"
+            android:textColor="#94A3B8" />
+
         <TextView
             android:id="@+id/tvLanzamientoDetalleCatalogo"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="4dp" />
+            android:layout_marginTop="4dp"
+            android:textColor="#94A3B8" />
+
         <TextView
             android:id="@+id/tvAvisoDetalleCatalogo"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            android:textColor="#3478F6" />
+            android:textColor="#34D399"
+            android:textStyle="bold" />
 
         <Button
             android:id="@+id/btnAnadirBiblioteca"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="14dp"
-            android:text="Añadir a mi colección" />
+            android:layout_marginTop="16dp"
+            android:background="@drawable/boton_aniadir"
+            android:padding="12dp"
+            android:text="Añadir a mi colección"
+            android:textColor="#FFFFFF"
+            android:textStyle="bold" />
+
         <Button
             android:id="@+id/btnFichaFreeToGame"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Abrir página del juego" />
+            android:layout_marginTop="8dp"
+            android:background="@drawable/boton_acerca_de"
+            android:padding="12dp"
+            android:text="Abrir página del juego"
+            android:textColor="#F3F4F6" />
     </LinearLayout>
 </ScrollView>

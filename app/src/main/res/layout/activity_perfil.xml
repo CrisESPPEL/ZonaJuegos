@@ -43,7 +43,7 @@
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="16dp"
+                android:layout_marginBottom="12dp"
                 android:background="@drawable/fondo_tarjeta"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
@@ -83,14 +83,28 @@
                         android:textColor="#06B6D4"
                         android:textSize="13sp" />
                     <TextView
+                        android:id="@+id/tvDescripcionPerfil"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dp"
-                        android:text="Estado: Sesión protegida por Firebase"
+                        android:text="Biografía de jugador..."
                         android:textColor="#94A3B8"
-                        android:textSize="11sp" />
+                        android:textSize="12sp" />
                 </LinearLayout>
             </LinearLayout>
+
+            <!-- Botón para Editar Perfil (Fase 1 del Proyecto Final) -->
+            <Button
+                android:id="@+id/btnEditarPerfil"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="16dp"
+                android:background="@drawable/boton_acerca_de"
+                android:padding="12dp"
+                android:text="✏️ Editar perfil (Nombre y descripción)"
+                android:textColor="#34D399"
+                android:textSize="15sp"
+                android:textStyle="bold" />
 
             <!-- Tarjeta de Estadísticas de Cuenta -->
             <TextView

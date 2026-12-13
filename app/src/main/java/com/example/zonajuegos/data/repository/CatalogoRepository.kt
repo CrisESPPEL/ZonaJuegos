@@ -8,6 +8,7 @@ import com.example.zonajuegos.data.local.VideojuegoDatabase
 import com.example.zonajuegos.data.remote.FreeToGameClient
 import com.example.zonajuegos.data.remote.FreeToGameDto
 import com.example.zonajuegos.data.remote.FreeToGameService
+import com.google.firebase.auth.FirebaseAuth
 import com.google.gson.Gson
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -82,13 +83,16 @@ class CatalogoRepository(
         val juego = dao.obtenerJuegoCatalogo(id)
             ?: throw IOException("Primero hay que cargar la ficha del juego.")
 
+        val currentUserId = FirebaseAuth.getInstance().currentUser?.uid ?: ""
+
         dao.insertar(
             Videojuego(
                 titulo = juego.titulo,
                 genero = juego.genero.ifBlank { "Otros" },
                 plataforma = normalizarPlataforma(juego.plataforma),
                 imagenUrl = juego.miniaturaUrl,
-                urlJuego = juego.urlJuego
+                urlJuego = juego.urlJuego,
+                userId = currentUserId
             )
         )
     }

@@ -8,6 +8,7 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import com.example.zonajuegos.data.entity.JuegoCatalogo
 import com.example.zonajuegos.data.entity.Partida
+import com.example.zonajuegos.data.entity.PublicacionGuardada
 import com.example.zonajuegos.data.entity.Videojuego
 
 /**
@@ -15,11 +16,11 @@ import com.example.zonajuegos.data.entity.Videojuego
  *
  * Mantiene un patrón Singleton hilo-seguro (`thread-safe`) mediante la anotación [@Volatile]
  * y bloque de sincronización manual para evitar la instanciación duplicada de SQLite.
- * Gestiona el esquema de tablas para las entidades [Videojuego], [Partida] y [JuegoCatalogo].
+ * Gestiona el esquema de tablas para las entidades [Videojuego], [Partida], [JuegoCatalogo] y [PublicacionGuardada].
  */
 @Database(
-    entities = [Videojuego::class, Partida::class, JuegoCatalogo::class],
-    version = 7,
+    entities = [Videojuego::class, Partida::class, JuegoCatalogo::class, PublicacionGuardada::class],
+    version = 8,
     exportSchema = false
 )
 abstract class VideojuegoDatabase : RoomDatabase() {
@@ -121,11 +122,29 @@ abstract class VideojuegoDatabase : RoomDatabase() {
         }
 
         /**
-         * Migración Versión 6 a 7: Indexa la columna `userId` en `videojuegos` para optimizar consultas Room.
+         * Migración Versión 6 a 7: Crea la tabla `posts_guardados` para soportar almacenamiento offline de publicaciones (R16).
          */
         private val MIGRATION_6_7 = object : Migration(6, 7) {
             override fun migrate(db: SupportSQLiteDatabase) {
-                db.execSQL("CREATE INDEX IF NOT EXISTS index_videojuegos_userId ON videojuegos(userId)")
+                db.execSQL(
+                    """CREATE TABLE IF NOT EXISTS posts_guardados (
+                        id TEXT NOT NULL PRIMARY KEY,
+                        autorNombre TEXT NOT NULL,
+                        texto TEXT NOT NULL,
+                        imagenUrl TEXT,
+                        juegoVinculado TEXT,
+                        fecha INTEGER NOT NULL
+                    )""".trimIndent()
+                )
+            }
+        }
+
+        /**
+         * Migración Versión 7 a 8: Actualización de integridad de esquema.
+         */
+        private val MIGRATION_7_8 = object : Migration(7, 8) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                // Sin cambios estructurales necesarios, solo actualización de versión
             }
         }
 
@@ -141,7 +160,8 @@ abstract class VideojuegoDatabase : RoomDatabase() {
                 VideojuegoDatabase::class.java,
                 "zonajuegos_database"
             )
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8)
+                .fallbackToDestructiveMigration(true)
                 .build()
                 .also { INSTANCE = it }
         }

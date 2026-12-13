@@ -9,6 +9,7 @@ import androidx.room.Upsert
 import com.example.zonajuegos.data.entity.JuegoCatalogo
 import com.example.zonajuegos.data.entity.Partida
 import com.example.zonajuegos.data.entity.PartidaUbicacionDto
+import com.example.zonajuegos.data.entity.PublicacionGuardada
 import com.example.zonajuegos.data.entity.Videojuego
 import kotlinx.coroutines.flow.Flow
 
@@ -37,6 +38,12 @@ interface VideojuegoDao {
      */
     @Query("SELECT * FROM catalogo_juegos WHERE id = :id LIMIT 1")
     suspend fun obtenerJuegoCatalogo(id: Int): JuegoCatalogo?
+
+    /**
+     * Busca un juego en el catálogo cacheado por coincidencia parcial de título.
+     */
+    @Query("SELECT * FROM catalogo_juegos WHERE titulo LIKE :titulo LIMIT 1")
+    suspend fun buscarPorTitulo(titulo: String): JuegoCatalogo?
 
     /**
      * Inserta o actualiza masivamente los registros de juegos descargados de la API.
@@ -124,5 +131,18 @@ interface VideojuegoDao {
      */
     @Query("UPDATE videojuegos SET vecesJugado = vecesJugado + 1, latitud = COALESCE(:latitud, latitud), longitud = COALESCE(:longitud, longitud) WHERE id = :id")
     suspend fun registrarPartida(id: Int, latitud: Double?, longitud: Double?)
+
+    // =========================================================================
+    // OPERACIONES DE POSTS GUARDADOS OFFLINE (Ampliación R16)
+    // =========================================================================
+
+    @Query("SELECT * FROM posts_guardados ORDER BY fecha DESC")
+    fun observarPostsGuardados(): Flow<List<PublicacionGuardada>>
+
+    @Upsert
+    suspend fun guardarPostOffline(post: PublicacionGuardada)
+
+    @Delete
+    suspend fun eliminarPostOffline(post: PublicacionGuardada)
 }
 

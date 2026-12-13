@@ -1,5 +1,6 @@
 package com.example.zonajuegos.data.entity
 
+import com.google.firebase.Timestamp
 import com.google.firebase.firestore.IgnoreExtraProperties
 
 /**
@@ -14,8 +15,8 @@ import com.google.firebase.firestore.IgnoreExtraProperties
  * @property texto Contenido de texto de la publicación.
  * @property imagenUrl URL opcional de la imagen adjunta subida a Cloudinary (R7).
  * @property juegoVinculado Nombre del videojuego vinculado de la biblioteca o API (R10).
- * @property fechaServer Marca de tiempo en milisegundos asignada por el servidor o cliente.
- * @property likesCount Contador de "Me gusta" recibidos (Ampliación R17).
+ * @property fechaServer Marca de tiempo asignada por el servidor (Timestamp o Long).
+ * @property likesCount Contador de "Me gusta" recibidos (Long para compatibilidad exacta con Firestore R17).
  * @property likesArray Lista de UIDs de usuarios que han dado "Me gusta".
  */
 @IgnoreExtraProperties
@@ -27,7 +28,15 @@ data class Publicacion(
     val texto: String = "",
     val imagenUrl: String? = null,
     val juegoVinculado: String? = null,
-    val fechaServer: Long = System.currentTimeMillis(),
-    val likesCount: Int = 0,
+    val fechaServer: Any? = null,
+    val likesCount: Long = 0L,
     val likesArray: List<String> = emptyList()
-)
+) {
+    fun obtenerFechaLong(): Long {
+        return when (val f = fechaServer) {
+            is Timestamp -> f.toDate().time
+            is Number -> f.toLong()
+            else -> System.currentTimeMillis()
+        }
+    }
+}

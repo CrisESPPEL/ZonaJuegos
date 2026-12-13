@@ -26,6 +26,14 @@
             android:name=".ui.DetalleVideojuegoActivity"
             android:exported="false" />
 
+        <activity
+            android:name=".ui.PerfilOtroUsuarioActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".ui.ChatActivity"
+            android:exported="false" />
+
         <!-- Actividad contenedora principal (Single-Activity Architecture con Fragmentos) -->
         <activity
             android:name=".ui.MainActivity"

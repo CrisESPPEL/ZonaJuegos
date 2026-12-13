@@ -2,11 +2,14 @@ package com.example.zonajuegos.ui.fragment
 
 import android.content.Context
 import android.content.Intent
+import android.graphics.Color
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
+import android.widget.EditText
+import android.widget.LinearLayout
 import android.widget.Switch
 import android.widget.TextView
 import android.widget.Toast
@@ -24,7 +27,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /**
- * Fragmento de Perfil de Usuario y Ajustes de Cuenta.
+ * Fragmento de Perfil de Usuario y Ajustes de Cuenta (Fase 1 del Proyecto Final).
+ * Permite visualizar y editar el nombre y la descripción del usuario en Firestore.
  */
 class PerfilFragment : Fragment() {
 
@@ -32,6 +36,7 @@ class PerfilFragment : Fragment() {
     private lateinit var tvAvatar: TextView
     private lateinit var tvNombre: TextView
     private lateinit var tvCorreo: TextView
+    private lateinit var tvDescripcion: TextView
     private lateinit var tvTotalJuegos: TextView
     private lateinit var tvCompletados: TextView
     private lateinit var switchNotificaciones: Switch
@@ -66,6 +71,7 @@ class PerfilFragment : Fragment() {
         tvAvatar = view.findViewById(R.id.tvAvatarPerfil)
         tvNombre = view.findViewById(R.id.tvNombrePerfil)
         tvCorreo = view.findViewById(R.id.tvCorreoPerfil)
+        tvDescripcion = view.findViewById(R.id.tvDescripcionPerfil)
         tvTotalJuegos = view.findViewById(R.id.tvPerfilTotalJuegos)
         tvCompletados = view.findViewById(R.id.tvPerfilCompletados)
         switchNotificaciones = view.findViewById(R.id.switchNotificaciones)
@@ -83,6 +89,10 @@ class PerfilFragment : Fragment() {
         switchVibracion.setOnCheckedChangeListener { _, isChecked ->
             prefs.edit().putBoolean("vibracion", isChecked).apply()
             Toast.makeText(requireContext(), if (isChecked) "Vibración activada" else "Vibración desactivada", Toast.LENGTH_SHORT).show()
+        }
+
+        view.findViewById<Button>(R.id.btnEditarPerfil).setOnClickListener {
+            mostrarDialogoEditarPerfil()
         }
 
         view.findViewById<Button>(R.id.btnCambiarCuentaPerfil).setOnClickListener {
@@ -110,6 +120,7 @@ class PerfilFragment : Fragment() {
         val inicial = correo.firstOrNull()?.uppercaseChar()?.toString() ?: "U"
         tvAvatar.text = inicial
         tvNombre.text = correo.substringBefore("@")
+        tvDescripcion.text = "Jugador de ZonaJuegos"
 
         FirebaseFirestore.getInstance()
             .collection("usuarios")
@@ -120,10 +131,67 @@ class PerfilFragment : Fragment() {
                     val nombre = documento.getString("nombre")
                         ?.takeIf { it.isNotBlank() }
                         ?: correo.substringBefore("@")
+                    val desc = documento.getString("descripcion")
+                        ?.takeIf { it.isNotBlank() }
+                        ?: "Jugador de ZonaJuegos"
+
                     tvNombre.text = nombre
+                    tvDescripcion.text = desc
                     tvAvatar.text = nombre.firstOrNull()?.uppercaseChar()?.toString() ?: "U"
                 }
             }
+    }
+
+    private fun mostrarDialogoEditarPerfil() {
+        val contexto = requireContext()
+        val layout = LinearLayout(contexto).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(40, 30, 40, 10)
+        }
+
+        val inputNombre = EditText(contexto).apply {
+            hint = "Nombre de usuario"
+            setText(tvNombre.text.toString())
+            setTextColor(Color.WHITE)
+            setHintTextColor(Color.GRAY)
+        }
+
+        val inputDesc = EditText(contexto).apply {
+            hint = "Biografía o descripción"
+            setText(tvDescripcion.text.toString())
+            setTextColor(Color.WHITE)
+            setHintTextColor(Color.GRAY)
+        }
+
+        layout.addView(inputNombre)
+        layout.addView(inputDesc)
+
+        AlertDialog.Builder(contexto)
+            .setTitle("Editar perfil")
+            .setView(layout)
+            .setPositiveButton("Guardar") { _, _ ->
+                val nuevoNombre = inputNombre.text.toString().trim()
+                val nuevaDesc = inputDesc.text.toString().trim()
+
+                val usuario = FirebaseAuth.getInstance().currentUser ?: return@setPositiveButton
+                val actualizaciones = mapOf(
+                    "nombre" to nuevoNombre,
+                    "descripcion" to nuevaDesc
+                )
+
+                FirebaseFirestore.getInstance().collection("usuarios")
+                    .document(usuario.uid)
+                    .update(actualizaciones)
+                    .addOnSuccessListener {
+                        Toast.makeText(contexto, "Perfil actualizado con éxito", Toast.LENGTH_SHORT).show()
+                        cargarDatosUsuario()
+                    }
+                    .addOnFailureListener {
+                        Toast.makeText(contexto, "Error al actualizar el perfil", Toast.LENGTH_SHORT).show()
+                    }
+            }
+            .setNegativeButton("Cancelar", null)
+            .show()
     }
 
     private fun cargarEstadisticas() {

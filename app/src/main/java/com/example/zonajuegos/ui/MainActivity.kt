@@ -5,13 +5,13 @@ import android.graphics.Color
 import android.os.Bundle
 import android.view.View
 import android.widget.ImageButton
-import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.fragment.app.Fragment
 import com.example.zonajuegos.R
 import com.example.zonajuegos.ui.fragment.AgregarJuegoFragment
 import com.example.zonajuegos.ui.fragment.CatalogoFragment
 import com.example.zonajuegos.ui.fragment.ColeccionFragment
+import com.example.zonajuegos.ui.fragment.ComunidadFragment
 import com.example.zonajuegos.ui.fragment.HomeFragment
 import com.example.zonajuegos.ui.fragment.PerfilFragment
 import com.example.zonajuegos.ui.fragment.RecomendacionFragment
@@ -78,7 +78,7 @@ class MainActivity : AppCompatActivity() {
 
         navCommunity?.setOnClickListener {
             marcarNavActivo(navCommunity)
-            Toast.makeText(this, "💬 Comunidad y Chats en tiempo real (Próximamente)", Toast.LENGTH_SHORT).show()
+            cargarFragmento(ComunidadFragment())
         }
     }
 

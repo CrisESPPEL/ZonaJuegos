@@ -1,0 +1,132 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Tarjeta individual de publicación en el feed de la comunidad con botón de Me gusta (R17) y perfil clicable (R3) -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginBottom="12dp"
+    android:background="@drawable/fondo_tarjeta"
+    android:orientation="vertical"
+    android:padding="14dp">
+
+    <!-- Cabecera del autor (Clicable para ver perfil - R3) -->
+    <LinearLayout
+        android:id="@+id/layoutAutorPost"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="?attr/selectableItemBackground"
+        android:clickable="true"
+        android:focusable="true"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingBottom="4dp">
+
+        <TextView
+            android:id="@+id/tvAvatarAutor"
+            android:layout_width="38dp"
+            android:layout_height="38dp"
+            android:layout_marginEnd="10dp"
+            android:background="@drawable/boton_aniadir"
+            android:gravity="center"
+            android:text="U"
+            android:textColor="#FFFFFF"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
+            <TextView
+                android:id="@+id/tvNombreAutor"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Nombre Autor"
+                android:textColor="#F3F4F6"
+                android:textSize="15sp"
+                android:textStyle="bold" />
+            <TextView
+                android:id="@+id/tvFechaPost"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Hace un momento"
+                android:textColor="#94A3B8"
+                android:textSize="11sp" />
+        </LinearLayout>
+
+        <!-- Botón de borrar post (Solo visible si es propio - R6) -->
+        <ImageButton
+            android:id="@+id/btnBorrarPost"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Borrar publicación"
+            android:src="@android:drawable/ic_menu_delete"
+            android:visibility="gone" />
+    </LinearLayout>
+
+    <!-- Texto de la publicación -->
+    <TextView
+        android:id="@+id/tvTextoPost"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:text="Texto de la publicación..."
+        android:textColor="#F3F4F6"
+        android:textSize="14sp" />
+
+    <!-- Juego vinculado de la V2 (R10) -->
+    <TextView
+        android:id="@+id/tvJuegoVinculadoPost"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:background="#1E293B"
+        android:paddingHorizontal="10dp"
+        android:paddingVertical="4dp"
+        android:text="🎮 Juego: Elden Ring"
+        android:textColor="#34D399"
+        android:textSize="12sp"
+        android:visibility="gone" />
+
+    <!-- Imagen opcional de Cloudinary (R7) -->
+    <ImageView
+        android:id="@+id/ivImagenPost"
+        android:layout_width="match_parent"
+        android:layout_height="200dp"
+        android:layout_marginTop="10dp"
+        android:background="#1A1D28"
+        android:contentDescription="Imagen adjunta en la publicación"
+        android:scaleType="centerCrop"
+        android:visibility="gone" />
+
+    <!-- Pie de publicación: Botón de Me Gusta (R17) y Contador -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <Button
+            android:id="@+id/btnLikePost"
+            android:layout_width="wrap_content"
+            android:layout_height="36dp"
+            android:background="@drawable/boton_acerca_de"
+            android:paddingHorizontal="12dp"
+            android:text="❤️ Me gusta"
+            android:textColor="#F87171"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tvLikesCount"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="10dp"
+            android:text="0 likes"
+            android:textColor="#94A3B8"
+            android:textSize="12sp" />
+    </LinearLayout>
+
+</LinearLayout>

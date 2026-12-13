@@ -25,6 +25,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.example.zonajuegos.BuildConfig
 import com.example.zonajuegos.R
 import com.example.zonajuegos.data.entity.Videojuego
+import com.example.zonajuegos.data.local.VideojuegoDatabase
 import com.example.zonajuegos.data.repository.BibliotecaDependencies
 import com.example.zonajuegos.ui.BibliotecaViewModel
 import com.example.zonajuegos.ui.DetalleVideojuegoActivity
@@ -35,6 +36,7 @@ import java.io.File
 
 /**
  * Fragmento dedicado a la creación y alta de un nuevo videojuego en la colección personal (Room).
+ * Soporta múltiples plataformas separadas por comas y detección automática de carátulas del catálogo online.
  */
 class AgregarJuegoFragment : Fragment() {
 
@@ -194,6 +196,11 @@ class AgregarJuegoFragment : Fragment() {
             return
         }
 
+        // Permitir múltiples plataformas separadas por comas (ej. "PC, Xbox, PlayStation")
+        val plataformasList = plataformaIngresada.split(",")
+            .map { it.trim() }
+            .filter { it.isNotBlank() }
+
         val tiempoEscrito = etTiempo.text.toString().trim()
         val tiempoFormateado = if (tiempoEscrito.isNotBlank()) {
             if (tiempoEscrito.endsWith("h", ignoreCase = true)) tiempoEscrito else "$tiempoEscrito h"
@@ -201,28 +208,33 @@ class AgregarJuegoFragment : Fragment() {
 
         val logrosMarcados = cbTieneLogros.isChecked
         val imagenSeleccionada = caratulaSeleccionada?.toString()
+
         cambiarEstadoFormulario(habilitado = false)
         viewLifecycleOwner.lifecycleScope.launch {
             try {
-                val juego = Videojuego(
-                    titulo = titulo,
-                    genero = genero,
-                    plataforma = plataformaIngresada,
-                    imagenUri = imagenSeleccionada,
-                    tiempoCompletar = tiempoFormateado,
-                    tieneLogros = logrosMarcados
-                )
+                // Comprobar si el título coincide con el catálogo online para extraer carátula automática
+                val dao = VideojuegoDatabase.getDatabase(requireContext()).videojuegoDao()
+                val juegoCatalogo = dao.buscarPorTitulo("%$titulo%")
+                val urlCatalogo = juegoCatalogo?.miniaturaUrl
 
-                bibliotecaViewModel.insertar(juego)
-                TonePlayer.reproducirSonido(normalizarPlataforma(plataformaIngresada))
+                for (plat in plataformasList) {
+                    val juego = Videojuego(
+                        titulo = titulo,
+                        genero = genero,
+                        plataforma = plat,
+                        imagenUri = imagenSeleccionada,
+                        imagenUrl = urlCatalogo,
+                        tiempoCompletar = tiempoFormateado,
+                        tieneLogros = logrosMarcados
+                    )
+                    bibliotecaViewModel.insertar(juego)
+                }
+
+                TonePlayer.reproducirSonido(normalizarPlataforma(plataformasList.firstOrNull() ?: ""))
                 limpiarFormulario()
                 Toast.makeText(
                     requireContext(),
-                    if (imagenSeleccionada != null) {
-                        "Juego añadido con su carátula."
-                    } else {
-                        "Juego añadido con éxito."
-                    },
+                    "Juego añadido con éxito (${plataformasList.size} plataforma(s) registrada(s)).",
                     Toast.LENGTH_LONG
                 ).show()
             } catch (_: Exception) {

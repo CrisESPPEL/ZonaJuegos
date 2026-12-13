@@ -1,5 +1,6 @@
 package com.example.zonajuegos.data.entity
 
+import com.google.firebase.Timestamp
 import com.google.firebase.firestore.IgnoreExtraProperties
 
 /**
@@ -19,5 +20,13 @@ data class MensajeChat(
     val emisorUid: String = "",
     val receptorUid: String = "",
     val texto: String = "",
-    val fechaServer: Long = System.currentTimeMillis()
-)
+    val fechaServer: Any? = null
+) {
+    fun obtenerFechaLong(): Long {
+        return when (val f = fechaServer) {
+            is Timestamp -> f.toDate().time
+            is Number -> f.toLong()
+            else -> System.currentTimeMillis()
+        }
+    }
+}

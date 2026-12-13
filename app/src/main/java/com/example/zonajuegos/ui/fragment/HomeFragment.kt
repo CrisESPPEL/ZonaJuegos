@@ -35,6 +35,7 @@ class HomeFragment : Fragment() {
         // Aplicar colores y bordes dinámicos reutilizando una única forma geométrica base
         CardStyler.applyStyle(view.findViewById(R.id.btnMenuColeccion), "#172A24", "#34D399")
         CardStyler.applyStyle(view.findViewById(R.id.btnMenuCatalogo), "#142836", "#38BDF8")
+        CardStyler.applyStyle(view.findViewById(R.id.btnMenuComunidad), "#2D2416", "#F59E0B")
         CardStyler.applyStyle(view.findViewById(R.id.btnMenuRecomendacion), "#241C34", "#A78BFA")
         CardStyler.applyStyle(view.findViewById(R.id.btnMenuAgregar), "#1E203C", "#818CF8")
 
@@ -56,6 +57,10 @@ class HomeFragment : Fragment() {
 
         view.findViewById<Button>(R.id.btnMenuCatalogo)?.setOnClickListener {
             (activity as? MainActivity)?.navegarA(CatalogoFragment(), R.id.navCatalog)
+        }
+
+        view.findViewById<Button>(R.id.btnMenuComunidad)?.setOnClickListener {
+            (activity as? MainActivity)?.navegarA(ComunidadFragment(), R.id.navCommunity)
         }
 
         view.findViewById<Button>(R.id.btnMenuRecomendacion)?.setOnClickListener {
