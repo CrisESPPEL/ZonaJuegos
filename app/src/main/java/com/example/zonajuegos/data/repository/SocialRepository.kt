@@ -539,18 +539,19 @@ class SocialRepository(
         )
 
         // Las dos escrituras se confirman juntas.
-        db.batch().apply {
+        val batch = db.batch()
 
-            // Primero se crea o actualiza la conversación.
-            referenciaChat
-                .set(datosConversacion, SetOptions.merge())
-                .await()
+        batch.set(
+            referenciaChat,
+            datosConversacion,
+            SetOptions.merge()
+        )
 
-            // Después se guarda el mensaje en su subcolección.
-            referenciaMensaje
-                .set(datosMensaje)
-                .await()
+        batch.set(
+            referenciaMensaje,
+            datosMensaje
+        )
 
-        }.commit().await()
+        batch.commit().await()
     }
 }

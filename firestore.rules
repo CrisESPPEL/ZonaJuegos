@@ -1,0 +1,346 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function autenticado() {
+      return request.auth != null;
+    }
+
+    // Comprueba que el usuario pertenece a una conversación.
+    function esParticipante(chatId) {
+      return autenticado()
+        && exists(
+          /databases/$(database)/documents/conversaciones/$(chatId)
+        )
+        && request.auth.uid in
+          get(
+            /databases/$(database)/documents/conversaciones/$(chatId)
+          ).data.participantes;
+    }
+
+    // Un usuario solo puede modificar el contenido de sus publicaciones.
+    function editarPostPropio() {
+      return autenticado()
+        && resource.data.autorUid == request.auth.uid
+        && request.resource.data.autorUid == resource.data.autorUid
+        && request.resource.data.fechaServer == resource.data.fechaServer
+
+        && request.resource.data.diff(resource.data)
+          .affectedKeys()
+          .hasOnly([
+            'texto',
+            'imagenUrl',
+            'juegoVinculado'
+          ])
+
+        && request.resource.data.texto is string
+        && request.resource.data.texto.size() > 0
+        && request.resource.data.texto.size() <= 1000;
+    }
+
+    // Solo se permite añadir o quitar el like del usuario autenticado.
+    function cambiarLikeValido() {
+      return autenticado()
+
+        && resource.data.keys().hasAll([
+          'likesArray',
+          'likesCount'
+        ])
+
+        && request.resource.data.keys().hasAll([
+          'likesArray',
+          'likesCount'
+        ])
+
+        && resource.data.likesArray is list
+        && request.resource.data.likesArray is list
+
+        && resource.data.likesCount is int
+        && request.resource.data.likesCount is int
+
+        && request.resource.data.diff(resource.data)
+          .affectedKeys()
+          .hasOnly([
+            'likesArray',
+            'likesCount'
+          ])
+
+        // No permite UID duplicados.
+        && request.resource.data.likesArray.size()
+          == request.resource.data.likesArray.toSet().size()
+
+        // El contador debe coincidir con la lista.
+        && request.resource.data.likesCount
+          == request.resource.data.likesArray.size()
+
+        // Exactamente un alta o una baja: la del usuario actual.
+        && (
+          (
+            request.resource.data.likesArray.toSet()
+              .difference(resource.data.likesArray.toSet()).size() == 1
+
+            && request.resource.data.likesArray.toSet()
+              .difference(resource.data.likesArray.toSet())
+              .hasOnly([request.auth.uid])
+
+            && resource.data.likesArray.toSet()
+              .difference(request.resource.data.likesArray.toSet()).size() == 0
+          )
+          ||
+          (
+            request.resource.data.likesArray.toSet()
+              .difference(resource.data.likesArray.toSet()).size() == 0
+
+            && resource.data.likesArray.toSet()
+              .difference(request.resource.data.likesArray.toSet()).size() == 1
+
+            && resource.data.likesArray.toSet()
+              .difference(request.resource.data.likesArray.toSet())
+              .hasOnly([request.auth.uid])
+          )
+        );
+    }
+
+    // ----------------------------------------
+    // USUARIOS
+    // ----------------------------------------
+
+    match /usuarios/{userId} {
+
+      allow read: if autenticado();
+
+      allow create: if autenticado()
+        && request.auth.uid == userId
+        && request.resource.data.keys().hasAll([
+          'nombre',
+          'descripcion',
+          'fotoUrl',
+          'fechaRegistro'
+        ])
+        && request.resource.data.keys().hasOnly([
+          'nombre',
+          'descripcion',
+          'fotoUrl',
+          'fechaRegistro'
+        ])
+        && request.resource.data.nombre is string
+        && request.resource.data.nombre.size() >= 2
+        && request.resource.data.nombre.size() <= 30
+        && request.resource.data.descripcion is string
+        && request.resource.data.descripcion.size() <= 160
+        && request.resource.data.fotoUrl is string
+        && request.resource.data.fechaRegistro == request.time;
+
+      allow update: if autenticado()
+        && request.auth.uid == userId
+
+        && request.resource.data.diff(resource.data)
+          .affectedKeys()
+          .hasOnly([
+            'nombre',
+            'descripcion',
+            'fotoUrl'
+          ])
+
+        && request.resource.data.nombre is string
+        && request.resource.data.nombre.size() >= 2
+        && request.resource.data.nombre.size() <= 30
+
+        && request.resource.data.descripcion is string
+        && request.resource.data.descripcion.size() <= 160
+
+        && request.resource.data.fotoUrl is string;
+
+      allow delete: if autenticado()
+        && request.auth.uid == userId;
+    }
+
+    // ----------------------------------------
+    // PUBLICACIONES
+    // ----------------------------------------
+
+    match /posts/{postId} {
+
+      allow read: if autenticado();
+
+      allow create: if autenticado()
+
+        && request.resource.data.keys().hasAll([
+          'autorUid',
+          'autorNombre',
+          'autorFotoUrl',
+          'texto',
+          'imagenUrl',
+          'juegoVinculado',
+          'fechaServer',
+          'likesCount',
+          'likesArray'
+        ])
+
+        && request.resource.data.keys().hasOnly([
+          'autorUid',
+          'autorNombre',
+          'autorFotoUrl',
+          'texto',
+          'imagenUrl',
+          'juegoVinculado',
+          'fechaServer',
+          'likesCount',
+          'likesArray'
+        ])
+
+        && request.resource.data.autorUid == request.auth.uid
+
+        && request.resource.data.texto is string
+        && request.resource.data.texto.size() > 0
+        && request.resource.data.texto.size() <= 1000
+
+        && request.resource.data.likesCount == 0
+        && request.resource.data.likesArray is list
+        && request.resource.data.likesArray.size() == 0
+
+        && request.resource.data.fechaServer == request.time;
+
+      allow update: if editarPostPropio()
+        || cambiarLikeValido();
+
+      allow delete: if autenticado()
+        && resource.data.autorUid == request.auth.uid;
+
+        match /comentarios/{comentarioId} {
+
+            // Los usuarios autenticados pueden leer comentarios.
+            allow read: if request.auth != null;
+
+            // Crear comentarios con el UID del usuario autenticado.
+            allow create: if request.auth != null
+                && request.resource.data.autorUid == request.auth.uid
+                && request.resource.data.texto is string
+                && request.resource.data.texto.size() > 0
+                && request.resource.data.texto.size() <= 1000;
+
+            // Cada usuario solo puede borrar sus propios comentarios.
+            allow delete: if request.auth != null
+                && resource.data.autorUid == request.auth.uid;
+
+            // Los comentarios publicados no se pueden modificar.
+            allow update: if false;
+        }
+
+    }
+
+    // ----------------------------------------
+    // CONVERSACIONES
+    // ----------------------------------------
+
+    match /conversaciones/{chatId} {
+
+      allow read: if autenticado()
+        && request.auth.uid in resource.data.participantes;
+
+      allow create: if autenticado()
+
+        && request.resource.data.keys().hasAll([
+          'chatId',
+          'participantes',
+          'ultimoMensaje',
+          'fechaUltimo'
+        ])
+
+        && request.resource.data.keys().hasOnly([
+          'chatId',
+          'participantes',
+          'ultimoMensaje',
+          'fechaUltimo'
+        ])
+
+        && request.resource.data.chatId == chatId
+
+        && request.resource.data.participantes is list
+        && request.resource.data.participantes.size() == 2
+        && request.resource.data.participantes.toSet().size() == 2
+
+        && request.auth.uid in request.resource.data.participantes
+
+        && request.resource.data.ultimoMensaje is string
+        && request.resource.data.ultimoMensaje.size() > 0
+        && request.resource.data.fechaUltimo == request.time;
+
+      allow update: if autenticado()
+
+        && request.auth.uid in resource.data.participantes
+
+        && request.resource.data.chatId == resource.data.chatId
+
+        // Los participantes no pueden sustituirse por otros.
+        && request.resource.data.participantes.toSet()
+          == resource.data.participantes.toSet()
+
+        && request.resource.data.diff(resource.data)
+          .affectedKeys()
+          .hasOnly([
+            'participantes',
+            'ultimoMensaje',
+            'fechaUltimo'
+          ])
+
+        && request.resource.data.ultimoMensaje is string
+        && request.resource.data.ultimoMensaje.size() > 0
+        && request.resource.data.fechaUltimo == request.time;
+
+      allow delete: if false;
+
+      // ----------------------------------------
+      // MENSAJES
+      // ----------------------------------------
+
+      match /mensajes/{mensajeId} {
+
+        allow read: if esParticipante(chatId);
+
+        allow create: if esParticipante(chatId)
+
+          && request.resource.data.keys().hasAll([
+            'emisorUid',
+            'receptorUid',
+            'texto',
+            'fechaServer'
+          ])
+
+          && request.resource.data.keys().hasOnly([
+            'emisorUid',
+            'receptorUid',
+            'texto',
+            'fechaServer'
+          ])
+
+          && request.resource.data.emisorUid == request.auth.uid
+
+          && request.resource.data.receptorUid is string
+          && request.resource.data.receptorUid != request.auth.uid
+
+          && request.resource.data.receptorUid in
+            get(
+              /databases/$(database)/documents/conversaciones/$(chatId)
+            ).data.participantes
+
+          && request.resource.data.texto is string
+          && request.resource.data.texto.size() > 0
+          && request.resource.data.texto.size() <= 2000
+
+          && request.resource.data.fechaServer == request.time;
+
+        allow update, delete: if false;
+      }
+    }
+
+    // ----------------------------------------
+    // BLOQUEO POR DEFECTO
+    // ----------------------------------------
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
